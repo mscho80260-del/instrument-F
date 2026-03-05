@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="S7 진단">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>지멘스 PLC 진단 사전</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
+  --surface:#1e293b;
+  --border:#334155;--border2:#3f526b;
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+  --blue:#38bdf8;--blue-dim:rgba(56,189,248,0.12);--blue-glow:rgba(56,189,248,0.25);
+  --orange:#fb923c;--orange-dim:rgba(251,146,60,0.12);--orange-glow:rgba(251,146,60,0.25);
+  --green:#4ade80;--green-dim:rgba(74,222,128,0.12);--green-glow:rgba(74,222,128,0.25);
+  --purple:#c084fc;--purple-dim:rgba(192,132,252,0.12);--purple-glow:rgba(192,132,252,0.25);
+  --cyan:#22d3ee;--cyan-dim:rgba(34,211,238,0.12);--cyan-glow:rgba(34,211,238,0.25);
+  --yellow:#facc15;--yellow-dim:rgba(250,204,21,0.12);--yellow-glow:rgba(250,204,21,0.25);
+  --pink:#f472b6;--pink-dim:rgba(244,114,182,0.12);--pink-glow:rgba(244,114,182,0.25);
+  --red:#f87171;--radius:16px;--rsm:10px;
+}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;-webkit-font-smoothing:antialiased}
+.app{max-width:460px;margin:0 auto;padding:0 14px 120px;overflow:hidden}
+
+/* Header */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:20px 2px 16px}
+.hdr h1{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.hdr p{font-size:10px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace;letter-spacing:1.5px}
+.badge{background:var(--blue-dim);border:1px solid rgba(56,189,248,.3);color:var(--blue);font-family:'DM Mono',monospace;font-size:10px;font-weight:600;padding:5px 11px;border-radius:20px;letter-spacing:1px}
+
+/* Tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:16px}
+.tab{padding:10px 2px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);font-family:'Outfit',sans-serif;font-size:10px;font-weight:600;color:var(--text3);cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.3}
+.tab svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.act-b{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);box-shadow:0 0 18px var(--blue-glow)}
+.tab.act-y{background:var(--yellow-dim);border-color:var(--yellow);color:var(--yellow);box-shadow:0 0 14px var(--yellow-glow)}
+.tab.act-p{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);box-shadow:0 0 14px var(--purple-glow)}
+
+/* Card */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;overflow:hidden}
+.card-t{font-family:'DM Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:2px;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-t::before{content:'';display:inline-block;width:3px;height:12px;border-radius:2px;background:var(--blue);flex-shrink:0}
+.card-t.y::before{background:var(--yellow)}
+.card-t.p::before{background:var(--purple)}
+.card-t.g::before{background:var(--green)}
+.card-t.r::before{background:var(--red)}
+.card-t.o::before{background:var(--orange)}
+.card-t.c::before{background:var(--cyan)}
+
+/* Input */
+.grp{min-width:0;width:100%}
+.grp label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px;letter-spacing:.3px}
+.iw{display:flex;align-items:center;border:1.5px solid var(--border2);border-radius:var(--rsm);background:var(--bg);overflow:hidden;transition:border-color .2s,box-shadow .2s;width:100%}
+.iw:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim)}
+.iw input{flex:1;min-width:0;padding:11px 12px;border:none;background:transparent;color:var(--text);font-family:'DM Mono',monospace;font-size:15px;font-weight:500;outline:none;-webkit-appearance:none}
+
+/* Search input special */
+.srch-wrap{position:relative;margin-bottom:10px}
+.srch-wrap input{width:100%;padding:13px 44px 13px 44px;border:1.5px solid var(--border2);border-radius:var(--rsm);background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+.srch-wrap input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim)}
+.srch-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.srch-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:var(--bg3);border:none;border-radius:50%;width:22px;height:22px;color:var(--text2);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+
+/* Panel */
+.pnl{display:none}.pnl.on{display:block;animation:up .2s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Divider */
+.div{height:1px;background:var(--border);margin:14px 0}
+
+/* Note */
+.note{font-size:11px;color:var(--text3);line-height:1.6;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 12px;margin-top:10px}
+.note b{color:var(--text2)}
+
+/* ── Result list item (search) */
+.res-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.res-item:active{background:var(--blue-dim);border-color:var(--blue)}
+.res-item .ri-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.ri-code{font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--blue)}
+.ri-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px}
+.ri-state-stop{background:rgba(248,113,113,.2);color:var(--red);border:1px solid rgba(248,113,113,.35)}
+.ri-state-run{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.ri-cat-hw{background:rgba(251,146,60,.15);color:var(--orange)}
+.ri-cat-cpu{background:rgba(248,113,113,.15);color:var(--red)}
+.ri-cat-io{background:rgba(250,204,21,.15);color:var(--yellow)}
+.ri-cat-comms{background:rgba(56,189,248,.15);color:var(--blue)}
+.ri-cat-power{background:rgba(192,132,252,.15);color:var(--purple)}
+.ri-title{font-size:13px;font-weight:600;color:var(--text)}
+.ri-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.no-res{text-align:center;padding:40px 0;color:var(--text3)}
+.no-res .nr-icon{font-size:36px;margin-bottom:8px}
+.no-res p{font-size:13px}
+
+/* ── Detail view */
+.detail-wrap{animation:up .2s ease}
+.back-btn{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rsm);padding:8px 14px;color:var(--text3);font-size:12px;font-weight:600;cursor:pointer;margin-bottom:12px;width:fit-content}
+.detail-hero{background:linear-gradient(135deg,rgba(56,189,248,.07),rgba(99,102,241,.05));border:1px solid rgba(56,189,248,.2);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+.dh-code{font-family:'DM Mono',monospace;font-size:22px;font-weight:700;color:var(--blue);letter-spacing:2px;margin-bottom:6px}
+.dh-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px}
+.dh-en{font-size:12px;color:var(--text3);margin-bottom:12px}
+.dh-state{display:flex;align-items:center;gap:8px}
+.state-pill{font-family:'DM Mono',monospace;font-size:11px;font-weight:700;padding:4px 12px;border-radius:6px;letter-spacing:.5px}
+.state-stop{background:rgba(248,113,113,.2);color:var(--red);border:1px solid rgba(248,113,113,.4)}
+.state-run{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.state-lbl{font-size:11px;color:var(--text3)}
+
+/* OB highlight box */
+.ob-box{background:rgba(250,204,21,.05);border:2px solid rgba(250,204,21,.35);border-radius:var(--rsm);padding:14px;margin-bottom:10px}
+.ob-box-title{font-size:11px;font-weight:700;color:var(--yellow);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ob-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ob-chip{font-family:'DM Mono',monospace;font-weight:800;font-size:14px;padding:5px 14px;border-radius:6px;background:var(--yellow);color:#0f172a}
+.ob-desc{font-size:12px;color:rgba(250,204,21,.8);line-height:1.6}
+
+/* No-OB box */
+.noob-box{background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.3);border-radius:var(--rsm);padding:12px 14px;margin-bottom:10px}
+.noob-box p{font-size:12px;color:rgba(248,113,113,.85);line-height:1.6}
+
+/* Action list */
+.action-list{list-style:none;margin:0;padding:0}
+.action-list li{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.action-list li:last-child{margin-bottom:0}
+.act-num{min-width:24px;height:24px;background:var(--blue-dim);border:1px solid rgba(56,189,248,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);flex-shrink:0;margin-top:2px}
+.act-text{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* ── LED tab */
+.led-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.led-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+.led-row:last-child{border-bottom:none}
+.led-left{display:flex;align-items:center;gap:12px}
+.led-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;transition:all .2s}
+.led-dot.off{background:var(--bg3);border:2px solid var(--border2)}
+.led-dot.solid-r{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.6)}
+.led-dot.blink-r{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.6);animation:blink .8s step-start infinite}
+.led-dot.solid-y{background:#eab308;box-shadow:0 0 10px rgba(234,179,8,.6)}
+.led-dot.blink-y{background:#eab308;box-shadow:0 0 10px rgba(234,179,8,.6);animation:blink .8s step-start infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}
+.led-name{font-family:'DM Mono',monospace;font-size:15px;font-weight:700;color:var(--text)}
+.led-full{font-size:11px;color:var(--text3);margin-top:1px}
+.led-btns{display:flex;gap:5px}
+.led-btn{padding:7px 10px;border-radius:8px;border:1.5px solid var(--border2);background:var(--bg);font-family:'DM Mono',monospace;font-size:11px;font-weight:600;color:var(--text3);cursor:pointer;transition:all .15s}
+.led-btn.on{border-color:var(--blue);background:var(--blue-dim);color:var(--blue)}
+.led-btn.on-y{border-color:var(--yellow);background:var(--yellow-dim);color:var(--yellow)}
+
+.diag-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--blue),#6366f1);border:none;border-radius:var(--rsm);color:white;font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px;transition:opacity .2s}
+.diag-btn:active{opacity:.85}
+
+/* LED result card */
+.led-result{background:rgba(56,189,248,.06);border:2px solid rgba(56,189,248,.3);border-radius:var(--rsm);padding:16px;margin-top:0;animation:up .2s ease}
+.lr-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}
+.lr-detail{font-size:12px;color:var(--text3);line-height:1.6;margin-bottom:12px}
+.lr-actions{border-top:1px solid var(--border);padding-top:10px}
+.lr-act-title{font-size:10px;color:var(--green);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;font-family:'DM Mono',monospace}
+.lr-act-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:12px;color:var(--text2)}
+.lr-act-item::before{content:'▶';color:var(--blue);font-size:10px;margin-top:2px;flex-shrink:0}
+
+/* LED combo reference */
+.combo-ref{margin-top:12px}
+.combo-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:12px;margin-bottom:8px}
+.ci-dots{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.ci-dot-wrap{display:flex;align-items:center;gap:4px}
+.ci-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)}
+.ci-sep{font-size:10px;color:var(--text3);margin-left:4px}
+.ci-name{font-size:13px;font-weight:600;color:var(--text)}
+.ci-detail{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.4}
+
+/* ── OB tab */
+.ob-intro{background:rgba(250,204,21,.05);border:2px solid rgba(250,204,21,.3);border-radius:var(--rsm);padding:14px;margin-bottom:14px}
+.ob-intro-title{font-size:12px;font-weight:700;color:var(--yellow);margin-bottom:6px}
+.ob-intro-text{font-size:12px;color:rgba(250,204,21,.75);line-height:1.7}
+.ob-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:14px;margin-bottom:10px;position:relative}
+.ob-card.critical{border-color:rgba(250,204,21,.35)}
+.ob-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ob-tag{font-family:'DM Mono',monospace;font-weight:800;font-size:15px;padding:3px 12px;border-radius:5px;background:rgba(250,204,21,.15);color:var(--yellow)}
+.ob-tag.normal{background:rgba(100,116,139,.2);color:var(--text3)}
+.ob-en{font-size:11px;color:var(--text3)}
+.ob-warn{font-size:10px;font-weight:700;color:var(--yellow);letter-spacing:.5px}
+.ob-desc{font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:8px}
+.ob-events{display:flex;gap:6px;flex-wrap:wrap}
+.ob-ev{font-size:10px;background:var(--bg2);color:var(--text3);padding:3px 8px;border-radius:4px;border:1px solid var(--border)}
+
+/* Install bar */
+.install-bar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:14px 16px;z-index:100;justify-content:space-between;align-items:center}
+.install-bar.show{display:flex}
+.install-bar span{font-size:13px;font-weight:500;color:var(--text2)}
+.install-btn{padding:8px 18px;border:none;border-radius:8px;background:var(--blue);color:#0f172a;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.install-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
+
+/* Search hint chips */
+.hint-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.hint-chip{font-family:'DM Mono',monospace;font-size:11px;padding:5px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--bg2);color:var(--text3);cursor:pointer;transition:all .15s}
+.hint-chip:active{border-color:var(--blue);color:var(--blue)}
+
+/* Section label */
+.sec-lbl{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.5px;margin-bottom:10px;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hdr">
+    <div>
+      <h1>S7 진단 사전</h1>
+      <p>SIEMENS PLC DIAGNOSTIC</p>
+    </div>
+    <div class="badge">S7-300/400</div>
+  </div>
+
+  <!-- ══ TABS ══ -->
+  <div class="tabs">
+    <button class="tab act-b" id="tSearch" onclick="go('search')">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Event ID<br>검색
+    </button>
+    <button class="tab" id="tLed" onclick="go('led')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      LED<br>진단
+    </button>
+    <button class="tab" id="tOb" onclick="go('ob')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      OB<br>가이드
+    </button>
+  </div>
+  <style>
+  .led-subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px}
+  .led-stab{padding:8px 4px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);font-family:'DM Mono',monospace;font-size:9px;font-weight:700;color:var(--text3);cursor:pointer;text-align:center;text-transform:uppercase;letter-spacing:.5px;transition:all .2s}
+  .led-stab.act{background:var(--yellow-dim);border-color:var(--yellow);color:var(--yellow)}
+  .led-section{display:none}.led-section.on{display:block;animation:up .2s ease}
+  .led-module-title{font-size:11px;font-weight:700;color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;margin:14px 0 8px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:6px}
+  .led-module-title::before{content:'';display:inline-block;width:3px;height:11px;border-radius:2px;background:var(--cyan);flex-shrink:0}
+  .led-dot.solid-g{background:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.6)}
+  .led-dot.blink-g{background:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.6);animation:blink .8s step-start infinite}
+  .led-dot.solid-b{background:var(--blue);box-shadow:0 0 10px var(--blue-glow)}
+  .led-dot.blink-b{background:var(--blue);box-shadow:0 0 10px var(--blue-glow);animation:blink .8s step-start infinite}
+  .led-status-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}
+  .led-status-table th{background:var(--bg3);color:var(--text3);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)}
+  .led-status-table td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;line-height:1.5}
+  .led-status-table tr:last-child td{border-bottom:none}
+  .lst-name{font-family:'DM Mono',monospace;font-weight:700;color:var(--text);font-size:13px}
+  .lst-state{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;white-space:nowrap}
+  .lst-off{background:rgba(100,116,139,.2);color:var(--text3)}
+  .lst-gr{background:rgba(74,222,128,.15);color:var(--green)}
+  .lst-re{background:rgba(248,113,113,.15);color:var(--red)}
+  .lst-ye{background:rgba(250,204,21,.15);color:var(--yellow)}
+  .lst-bl{background:rgba(56,189,248,.15);color:var(--blue)}
+  .lst-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .lst-dot-g{background:#4ade80}
+  .lst-dot-r{background:#f87171}
+  .lst-dot-y{background:#facc15}
+  .lst-dot-b{background:var(--blue)}
+  .lst-dot-off{background:var(--bg3);border:1px solid var(--border2)}
+  </style>
+
+  <!-- ══════════════════════════════
+       PANEL 1 · EVENT ID 검색
+  ══════════════════════════════ -->
+  <div class="pnl on" id="pSearch">
+    <div class="card" style="margin-bottom:8px">
+      <div class="card-t">Event ID 검색</div>
+      <div class="srch-wrap">
+        <svg class="srch-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="코드(예: 3842) 또는 한국어 검색..." inputmode="search" oninput="doSearch()" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="srch-clear" id="clearBtn" onclick="clearSearch()" style="display:none">✕</button>
+      </div>
+      <div class="hint-chips" id="hintChips">
+        <span class="hint-chip" onclick="setSearch('4302')">4302</span>
+        <span class="hint-chip" onclick="setSearch('2942')">2942</span>
+        <span class="hint-chip" onclick="setSearch('3841')">3841</span>
+        <span class="hint-chip" onclick="setSearch('3842')">3842</span>
+        <span class="hint-chip" onclick="setSearch('6511')">6511</span>
+        <span class="hint-chip" onclick="setSearch('4630')">4630</span>
+        <span class="hint-chip" onclick="setSearch('I/O')">I/O</span>
+        <span class="hint-chip" onclick="setSearch('통신')">통신</span>
+        <span class="hint-chip" onclick="setSearch('STOP')">STOP</span>
+      </div>
+      <div class="note">💡 <b>16# 없이</b> 숫자만 입력 · 한국어 키워드도 검색 가능</div>
+    </div>
+
+    <!-- Search results / list -->
+    <div id="searchView"></div>
+    <!-- Detail view (hidden by default) -->
+    <div id="detailView" style="display:none"></div>
+  </div>
+
+  <!-- ══════════════════════════════
+       PANEL 2 · LED 진단
+  ══════════════════════════════ -->
+  <div class="pnl" id="pLed">
+    <div class="led-subtabs">
+      <button class="led-stab act" id="lstab_cpu" onclick="goLedTab('cpu')">CPU LED</button>
+      <button class="led-stab" id="lstab_comms" onclick="goLedTab('comms')">통신 카드</button>
+      <button class="led-stab" id="lstab_io" onclick="goLedTab('io')">I/O 모듈</button>
+    </div>
+
+    <!-- CPU LED 진단 -->
+    <div class="led-section on" id="lsec_cpu">
+      <div class="card">
+        <div class="card-t y">CPU LED 상태 선택</div>
+        <div id="ledRows"></div>
+        <button class="diag-btn" onclick="diagLed()">진단 결과 확인</button>
+      </div>
+      <div id="ledResultWrap"></div>
+      <div class="card">
+        <div class="card-t y">CPU LED 조합 참조표</div>
+        <div class="combo-ref" id="combRef"></div>
+      </div>
+    </div>
+
+    <!-- 통신 카드 LED -->
+    <div class="led-section" id="lsec_comms">
+      <div class="card">
+        <div class="card-t c">CP/통신 카드 LED 상태표</div>
+        <div id="commsLedTable"></div>
+      </div>
+    </div>
+
+    <!-- I/O 모듈 LED -->
+    <div class="led-section" id="lsec_io">
+      <div class="card">
+        <div class="card-t g">I/O 모듈 LED 상태표</div>
+        <div id="ioLedTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       PANEL 3 · OB 가이드
+  ══════════════════════════════ -->
+  <div class="pnl" id="pOb">
+    <div class="ob-intro">
+      <div class="ob-intro-title">🧱 OB(Organization Block)란?</div>
+      <div class="ob-intro-text">
+        특정 이벤트 발생 시 CPU가 <b style="color:var(--yellow)">자동 호출</b>하는 프로그램 블록입니다.<br>
+        해당 OB가 <b style="color:var(--red)">없으면 CPU는 즉시 STOP</b> 모드로 전환됩니다.
+      </div>
+    </div>
+    <div id="obCards"></div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Install bar -->
+<div class="install-bar" id="installBar">
+  <span>📲 홈 화면에 추가하기</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="install-btn" id="installBtn">설치</button>
+    <button class="install-close" id="installClose">✕</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+const DB = [
+
+  /* ══ CLASS 1: Standard OB Events (기동 요청) ══════════ */
+  {code:'1381',hex:'16#1381',title:'Manual warm restart request',title_kr:'수동 웜 재시작 요청',cause:'운전자 또는 PG/PC에서 수동으로 웜 재시작 명령 실행.',cpu_state:'RUN',ob:['OB100'],ob_desc:'OB100(Warm Restart) 실행.',actions:['정상 기동 이벤트 — 추가 조치 불필요','OB100에서 초기화 루틴 확인'],cat:'cpu'},
+  {code:'1382',hex:'16#1382',title:'Automatic warm restart request',title_kr:'자동 웜 재시작 요청',cause:'CPU 파라미터 설정에 의한 자동 웜 재시작.',cpu_state:'RUN',ob:['OB100'],ob_desc:'OB100 실행.',actions:['정상 이벤트','반복 발생 시 전원 안정성 확인'],cat:'cpu'},
+  {code:'1383',hex:'16#1383',title:'Request for manual hot restart',title_kr:'수동 핫 재시작 요청',cause:'S7-400 전용. 운전자에 의한 핫 재시작 요청.',cpu_state:'RUN',ob:['OB101'],ob_desc:'OB101(Hot Restart) 실행. S7-400 전용.',actions:['S7-400 전용 이벤트','OB101 존재 여부 확인'],cat:'cpu'},
+  {code:'1384',hex:'16#1384',title:'Request for automatic hot restart',title_kr:'자동 핫 재시작 요청',cause:'S7-400 전용. 자동 핫 재시작.',cpu_state:'RUN',ob:['OB101'],ob_desc:'OB101 실행.',actions:['S7-400 전용 이벤트'],cat:'cpu'},
+  {code:'1385',hex:'16#1385',title:'Request for manual cold restart',title_kr:'수동 콜드 재시작 요청',cause:'운전자에 의한 콜드 재시작. 모든 데이터 초기화.',cpu_state:'RUN',ob:['OB102'],ob_desc:'OB102(Cold Restart) 실행.',actions:['콜드 재시작 시 모든 비보존(non-retentive) 데이터 초기화됨 확인'],cat:'cpu'},
+  {code:'1386',hex:'16#1386',title:'Request for automatic cold restart',title_kr:'자동 콜드 재시작 요청',cause:'자동 콜드 재시작 설정에 의한 기동.',cpu_state:'RUN',ob:['OB102'],ob_desc:'OB102 실행.',actions:['자동 재시작 설정 확인','OB102 초기화 루틴 검토'],cat:'cpu'},
+
+  /* ══ CLASS 2: Synchronous Errors (동기 오류) ════════════ */
+  {code:'2521',hex:'16#2521',title:'BCD conversion error',title_kr:'BCD 변환 오류',cause:'프로그램에서 BCD 변환 명령(DT_TOD 등) 실행 시 입력 값이 유효한 BCD 범위를 벗어남.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121(Programming Error)이 없으면 CPU STOP.',actions:['OB121 프로젝트 추가','오류 발생 블록에서 BCD 입력 값 범위 검토','입력 데이터 유효성 검증 로직 추가'],cat:'cpu'},
+  {code:'2522',hex:'16#2522',title:'Area length error when reading',title_kr:'읽기 영역 길이 오류',cause:'프로그램에서 읽기 명령 실행 시 데이터 영역(DB, M, I, Q 등)의 범위를 초과하여 접근.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 프로젝트 추가','오류 블록에서 읽기 주소 범위 검토','DB 크기와 접근 주소 확인'],cat:'cpu'},
+  {code:'2523',hex:'16#2523',title:'Area length error when writing',title_kr:'쓰기 영역 길이 오류',cause:'쓰기 명령 실행 시 데이터 영역 범위 초과.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 프로젝트 추가','쓰기 주소 범위 검토'],cat:'cpu'},
+  {code:'2524',hex:'16#2524',title:'Area error when reading',title_kr:'읽기 영역 오류',cause:'읽기 명령에서 잘못된 메모리 영역 참조(예: 존재하지 않는 DB 번호).',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','오류 블록의 읽기 주소 확인','DB 존재 여부 확인'],cat:'cpu'},
+  {code:'2525',hex:'16#2525',title:'Area error when writing',title_kr:'쓰기 영역 오류',cause:'쓰기 명령에서 잘못된 메모리 영역 참조.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','오류 블록 쓰기 주소 확인'],cat:'cpu'},
+  {code:'2526',hex:'16#2526',title:'Timer number error',title_kr:'타이머 번호 오류',cause:'프로그램에서 사용된 타이머 번호가 CPU가 지원하는 범위를 초과.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','해당 CPU의 최대 타이머 번호 확인','프로그램에서 타이머 번호 수정'],cat:'cpu'},
+  {code:'2527',hex:'16#2527',title:'Counter number error',title_kr:'카운터 번호 오류',cause:'사용된 카운터 번호가 CPU 지원 범위 초과.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','최대 카운터 번호 확인','프로그램 수정'],cat:'cpu'},
+  {code:'2528',hex:'16#2528',title:'Alignment error when reading',title_kr:'읽기 정렬 오류',cause:'WORD/DWORD 읽기 시 홀수 바이트 주소 사용 등 정렬 위반.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','읽기 주소가 워드/더블워드 경계에 정렬되었는지 확인'],cat:'cpu'},
+  {code:'2529',hex:'16#2529',title:'Alignment error when writing',title_kr:'쓰기 정렬 오류',cause:'WORD/DWORD 쓰기 시 홀수 바이트 주소 사용.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','쓰기 주소 정렬 확인'],cat:'cpu'},
+  {code:'2530',hex:'16#2530',title:'Write error when accessing the DB',title_kr:'DB 접근 쓰기 오류',cause:'인스턴스 DB 또는 글로벌 DB 쓰기 접근 오류. DB가 쓰기 보호되어 있거나 잘못된 접근.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','DB 쓰기 보호 설정 확인','DB 번호 및 오프셋 확인'],cat:'cpu'},
+  {code:'2531',hex:'16#2531',title:'Write error when accessing the DI',title_kr:'DI(인스턴스DB) 접근 쓰기 오류',cause:'현재 열린 인스턴스 DB(DI)에 대한 쓰기 접근 오류.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','FB 인스턴스 DB 확인'],cat:'cpu'},
+  {code:'2532',hex:'16#2532',title:'Block number error when opening a DB',title_kr:'DB 열기 블록 번호 오류',cause:'OPN DB 명령에서 존재하지 않는 DB 번호 사용.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','호출하는 DB 번호가 CPU에 존재하는지 확인','DB 재다운로드'],cat:'cpu'},
+  {code:'253A',hex:'16#253A',title:'DB not loaded',title_kr:'DB 미로드',cause:'프로그램에서 참조하는 DB가 CPU 메모리에 없음.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','해당 DB를 CPU에 다운로드','프로그램 블록 구조 점검'],cat:'cpu'},
+  {code:'253C',hex:'16#253C',title:'FC not loaded',title_kr:'FC 미로드',cause:'호출하는 FC가 CPU에 없음.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','해당 FC를 CPU에 다운로드'],cat:'cpu'},
+  {code:'253E',hex:'16#253E',title:'FB not loaded',title_kr:'FB 미로드',cause:'호출하는 FB가 CPU에 없음.',cpu_state:'RUN (OB121 있을 경우)',ob:['OB121'],ob_desc:'OB121이 없으면 CPU STOP.',actions:['OB121 추가','해당 FB를 CPU에 다운로드'],cat:'cpu'},
+  {code:'2942',hex:'16#2942',title:'I/O access error, reading',title_kr:'I/O 직접 접근 읽기 오류',cause:'프로그램에서 직접 I/O 읽기 명령(P#영역, IMMEDIATE READ) 실행 시 모듈 응답 없음. 모듈 불량, 슬롯 불일치, 전원 차단.',cpu_state:'RUN (OB122 있을 경우)',ob:['OB122'],ob_desc:'OB122(I/O Access Error)가 없으면 CPU가 즉시 STOP됩니다.',actions:['OB122 프로젝트 즉시 추가 (최우선)','진단 버퍼에서 오류 주소 확인','해당 모듈 체결 상태 및 전원 확인','HW Config와 실제 슬롯 대조','모듈 교체 검토'],cat:'io'},
+  {code:'2943',hex:'16#2943',title:'I/O access error, writing',title_kr:'I/O 직접 접근 쓰기 오류',cause:'직접 출력 명령(IMMEDIATE WRITE) 실행 시 모듈 응답 없음.',cpu_state:'RUN (OB122 있을 경우)',ob:['OB122'],ob_desc:'OB122가 없으면 CPU STOP.',actions:['OB122 프로젝트 추가 (최우선)','해당 출력 모듈 체결 상태 확인','모듈 교체 검토'],cat:'io'},
+
+  /* ══ CLASS 3: Asynchronous Errors (비동기 오류) ══════════ */
+  {code:'3501',hex:'16#3501',title:'Cycle time exceeded',title_kr:'사이클 시간 초과',cause:'OB1 스캔 사이클이 HW Config에 설정된 최대 사이클 시간을 초과. 프로그램 과부하, 통신 과부하, 긴 인터럽트 처리 등.',cpu_state:'RUN (OB80 있을 경우)',ob:['OB80'],ob_desc:'OB80(Time Error)이 없으면 CPU STOP.',actions:['OB80 프로젝트 추가','STEP 7에서 OB1 사이클 시간 모니터링','프로그램 최적화 (루프 분산, 처리 분할)','최대 사이클 시간 설정값 증가 검토','통신 부하 감소'],cat:'cpu'},
+  {code:'3502',hex:'16#3502',title:'User interface (OB or FRB) request error',title_kr:'OB/FRB 요청 오류',cause:'인터럽트 OB 실행 요청이 이미 처리 중이어서 거부됨.',cpu_state:'RUN (OB80 있을 경우)',ob:['OB80'],ob_desc:'OB80이 없으면 CPU STOP.',actions:['OB80 추가','인터럽트 발생 빈도 확인','사이클 시간 최적화'],cat:'cpu'},
+  {code:'3505',hex:'16#3505',title:'Time-of-day interrupt(s) skipped due to new clock setting',title_kr:'시계 변경으로 시각 인터럽트 생략',cause:'CPU 시계가 변경되어 예정된 시각 인터럽트(OB10~OB17)가 건너뜀.',cpu_state:'RUN (OB80 있을 경우)',ob:['OB80'],ob_desc:'OB80이 없으면 CPU STOP.',actions:['OB80 추가','시계 동기화 설정 확인','시각 인터럽트 재활성화'],cat:'cpu'},
+  {code:'3921',hex:'16#3921',title:'BATTF: battery failure (incoming)',title_kr:'배터리 장애 발생 (인커밍)',cause:'중앙 랙의 하나 이상의 백업 배터리 장애 발생.',cpu_state:'RUN (OB81 있을 경우)',ob:['OB81'],ob_desc:'OB81(Power Supply Fault)이 없으면 CPU STOP.',actions:['OB81 프로젝트 추가','CPU 배터리 즉시 교체 (전원 ON 상태에서)','배터리 규격 확인 (CR2032 또는 전용 리튬)'],cat:'power'},
+  {code:'3922',hex:'16#3922',title:'BAF: backup voltage failure on central rack',title_kr:'중앙 랙 백업 전압 장애',cause:'중앙 랙의 백업 전압 공급 장애.',cpu_state:'RUN (OB81 있을 경우)',ob:['OB81'],ob_desc:'OB81이 없으면 CPU STOP.',actions:['OB81 추가','PS 모듈 LED 확인','배터리 및 PS 모듈 점검'],cat:'power'},
+  {code:'3923',hex:'16#3923',title:'24V supply failure on central rack',title_kr:'중앙 랙 24V 전원 장애',cause:'중앙 랙 24VDC 공급 전원 장애.',cpu_state:'RUN (OB81 있을 경우)',ob:['OB81'],ob_desc:'OB81이 없으면 CPU STOP.',actions:['OB81 추가','24VDC 입력 전압 측정','PS 모듈 출력 확인','전원 공급 배선 점검'],cat:'power'},
+  {code:'3931',hex:'16#3931',title:'BATTF: battery failure on expansion rack',title_kr:'확장 랙 배터리 장애',cause:'확장 랙의 백업 배터리 장애.',cpu_state:'RUN (OB81 있을 경우)',ob:['OB81'],ob_desc:'OB81이 없으면 CPU STOP.',actions:['OB81 추가','확장 랙 배터리 교체'],cat:'power'},
+  {code:'3933',hex:'16#3933',title:'24V supply failure on expansion rack',title_kr:'확장 랙 24V 전원 장애',cause:'확장 랙 24VDC 공급 전원 장애.',cpu_state:'RUN (OB81 있을 경우)',ob:['OB81'],ob_desc:'OB81이 없으면 CPU STOP.',actions:['OB81 추가','확장 랙 24VDC 전원 측정','PS 모듈 점검'],cat:'power'},
+  {code:'3942',hex:'16#3942',title:'Diagnostic error interrupt (module fault or maintenance required)',title_kr:'진단 인터럽트 발생 (모듈 오류/유지보수 필요)',cause:'I/O 모듈 또는 분산 I/O 슬레이브 내부 진단 경보 발생. 모듈 하드웨어 불량, 단선, 단락, 측정 범위 초과 등.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82(Diagnostic Interrupt)가 없으면 CPU가 즉시 STOP됩니다.',actions:['OB82 프로젝트 추가 (최우선)','진단 버퍼에서 오류 발생 모듈/슬롯 확인','해당 모듈 LED(SF/DIAG) 상태 확인','모듈 채널 진단 정보 확인 (단선, 단락 등)','모듈 교체 검토'],cat:'hardware'},
+  {code:'3842',hex:'16#3842',title:'Diagnostic error interrupt (module/sub-module OK)',title_kr:'진단 인터럽트 해제 (모듈 정상 복귀)',cause:'이전에 발생했던 모듈 진단 경보 해제. 모듈 정상 상태 복귀.',cpu_state:'RUN',ob:['OB82'],ob_desc:'복구 이벤트도 OB82에서 처리됩니다.',actions:['정상 복귀 이벤트 — 추가 조치 불필요','반복 발생 시 모듈 또는 배선 품질 점검'],cat:'hardware'},
+  {code:'3951',hex:'16#3951',title:'PROFINET IO module removed',title_kr:'PROFINET IO 모듈 제거됨',cause:'Profinet IO 모듈이 런타임 중 제거됨.',cpu_state:'RUN (OB83 있을 경우)',ob:['OB83'],ob_desc:'OB83(Insert/Remove Module)이 없으면 CPU STOP.',actions:['OB83 프로젝트 추가','해당 IO 모듈 재삽입','체결 상태 확인'],cat:'comms'},
+  {code:'3861',hex:'16#3861',title:'Module inserted, module type OK',title_kr:'모듈 삽입됨 (타입 일치)',cause:'런타임 중 모듈이 삽입되었으며 HW Config와 일치.',cpu_state:'RUN',ob:['OB83'],ob_desc:'정상 삽입 이벤트. OB83에서 처리.',actions:['정상 이벤트 — 추가 조치 불필요'],cat:'hardware'},
+  {code:'3961',hex:'16#3961',title:'Module removed, cannot be addressed',title_kr:'모듈 제거됨 (주소 불가)',cause:'런타임 중 모듈이 제거되어 해당 슬롯 주소 접근 불가.',cpu_state:'RUN (OB83 있을 경우)',ob:['OB83'],ob_desc:'OB83이 없으면 CPU STOP.',actions:['OB83 추가','모듈 재삽입','체결 상태 점검'],cat:'hardware'},
+  {code:'3863',hex:'16#3863',title:'Module inserted, but wrong module type',title_kr:'모듈 삽입됨 (타입 불일치)',cause:'삽입된 모듈이 HW Config에 설정된 타입과 다름.',cpu_state:'RUN (OB83 있을 경우)',ob:['OB83'],ob_desc:'OB83이 없으면 CPU STOP.',actions:['OB83 추가','올바른 모듈 타입으로 교체','HW Config와 모듈 주문번호 대조','HW Config 수정 후 재다운로드'],cat:'hardware'},
+  {code:'3966',hex:'16#3966',title:'Module not responding, load voltage error',title_kr:'모듈 무응답 (부하 전압 오류)',cause:'모듈 부하 전압(24VDC) 공급 오류로 모듈 무응답.',cpu_state:'RUN (OB83 있을 경우)',ob:['OB83'],ob_desc:'OB83이 없으면 CPU STOP.',actions:['OB83 추가','해당 모듈 24VDC 부하 전압 확인','퓨즈 상태 확인','배선 점검'],cat:'hardware'},
+  {code:'35A1',hex:'16#35A1',title:'User interface (OB or FRB) not found',title_kr:'OB 또는 FRB 없음',cause:'인터럽트 이벤트 발생 시 해당 처리 OB가 CPU에 없음.',cpu_state:'STOP (OB85 없을 경우)',ob:['OB85'],ob_desc:'OB85(Program Cycle Error)가 없으면 CPU STOP.',actions:['OB85 프로젝트 추가','필요한 OB 번호 확인 후 다운로드'],cat:'cpu'},
+  {code:'35A2',hex:'16#35A2',title:'OB not loaded (started by SFC or OS due to configuration)',title_kr:'OB 미로드 (SFC 또는 OS에 의해 시작)',cause:'SFC 또는 설정에 의해 실행 요청된 OB가 CPU에 없음.',cpu_state:'STOP (OB85 없을 경우)',ob:['OB85'],ob_desc:'OB85가 없으면 CPU STOP.',actions:['OB85 추가','필요한 OB 다운로드','SFC 호출 검토'],cat:'cpu'},
+  {code:'39B1',hex:'16#39B1',title:'I/O access error when updating process image inputs',title_kr:'프로세스 이미지 입력 갱신 중 I/O 접근 오류',cause:'CPU가 PAI(Process Image Inputs) 갱신 시 입력 모듈 응답 없음.',cpu_state:'RUN (OB85 있을 경우)',ob:['OB85'],ob_desc:'OB85가 없으면 CPU STOP.',actions:['OB85 프로젝트 추가','오류 모듈 슬롯 확인','모듈 체결 및 전원 점검','HW Config 대조'],cat:'io'},
+  {code:'39B2',hex:'16#39B2',title:'I/O access error when transferring process image to outputs',title_kr:'프로세스 이미지 출력 갱신 중 I/O 접근 오류',cause:'CPU가 PAO(Process Image Outputs) 갱신 시 출력 모듈 응답 없음.',cpu_state:'RUN (OB85 있을 경우)',ob:['OB85'],ob_desc:'OB85가 없으면 CPU STOP.',actions:['OB85 추가','오류 출력 모듈 점검','전원 및 체결 확인'],cat:'io'},
+  {code:'38C1',hex:'16#38C1',title:'Expansion rack operational again',title_kr:'확장 랙 정상 복구',cause:'이전에 두절된 확장 랙이 정상 상태로 복귀.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트도 OB86에서 처리됩니다.',actions:['정상 복구 이벤트'],cat:'hardware'},
+  {code:'39C1',hex:'16#39C1',title:'Expansion rack failure',title_kr:'확장 랙 장애',cause:'확장 랙(IM 모듈)과 중앙 랙 간 통신 두절. U-connector 불량, IM 모듈 불량, 랙 전원 차단.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 프로젝트 추가 (최우선)','확장 랙 전원(24VDC 및 AC) 확인','IM 모듈 LED 상태 점검','중앙↔확장 랙 IM 케이블 체결 확인','U-connector 체결 상태 확인'],cat:'hardware'},
+  {code:'39C4',hex:'16#39C4',title:'Distributed I/O: Station failure (incoming)',title_kr:'분산 I/O 스테이션 장애 발생',cause:'Profibus DP 슬레이브 또는 Profinet IO 장치 두절.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 프로젝트 추가 (최우선)','해당 스테이션 전원 확인','케이블/네트워크 점검','종단 저항 확인 (DP의 경우 220Ω)'],cat:'comms'},
+  {code:'38C4',hex:'16#38C4',title:'Distributed I/O: Station failure (outgoing)',title_kr:'분산 I/O 스테이션 장애 해제',cause:'이전에 두절된 분산 I/O 스테이션이 복귀.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트도 OB86에서 처리됩니다.',actions:['정상 복구 이벤트','반복 발생 시 케이블/전원 품질 점검'],cat:'comms'},
+  {code:'39CA',hex:'16#39CA',title:'PROFINET IO system failure',title_kr:'PROFINET IO 시스템 전체 장애',cause:'Profinet IO 시스템 전체 통신 불능. 이더넷 스위치 장애, 네트워크 구성 오류 등.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 추가','이더넷 스위치 상태 확인','네트워크 케이블 전체 점검','IP 구성 확인'],cat:'comms'},
+  {code:'39CB',hex:'16#39CB',title:'PROFINET IO station failure',title_kr:'PROFINET IO 스테이션 장애',cause:'Profinet IO 디바이스 전원 차단, 케이블 단선, IP 충돌, 디바이스 이름 불일치.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 추가 (최우선)','IO 디바이스 전원 확인','이더넷 케이블 및 스위치 포트 확인','IP 주소 중복 여부 확인','디바이스 이름(Device Name) 일치 여부 확인'],cat:'comms'},
+  {code:'38CB',hex:'16#38CB',title:'PROFINET IO station return',title_kr:'PROFINET IO 스테이션 복구',cause:'이전에 두절된 Profinet IO 디바이스 복귀.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트도 OB86에서 처리됩니다.',actions:['정상 복구 이벤트','반복 발생 시 네트워크 안정성 점검'],cat:'comms'},
+  {code:'35D2',hex:'16#35D2',title:'Diagnostics entries cannot be sent',title_kr:'진단 항목 전송 불가',cause:'진단 버퍼 항목을 통신 파트너에게 전송할 수 없음.',cpu_state:'RUN (OB87 있을 경우)',ob:['OB87'],ob_desc:'OB87(Communication Error)이 없으면 CPU STOP.',actions:['OB87 추가','통신 연결 상태 확인'],cat:'comms'},
+  {code:'35E1',hex:'16#35E1',title:'Incorrect message frame ID in GD',title_kr:'GD 메시지 프레임 ID 오류',cause:'글로벌 데이터(GD) 통신에서 메시지 프레임 ID 불일치.',cpu_state:'RUN (OB87 있을 경우)',ob:['OB87'],ob_desc:'OB87이 없으면 CPU STOP.',actions:['OB87 추가','GD 구성 확인','통신 파트너 설정 일치 여부 확인'],cat:'comms'},
+  {code:'3582',hex:'16#3582',title:'Memory error in OS detected and corrected',title_kr:'OS 메모리 오류 감지 및 수정됨',cause:'CPU 운영 체제에서 메모리 오류를 감지하고 자동 수정.',cpu_state:'RUN (OB84 있을 경우)',ob:['OB84'],ob_desc:'OB84(CPU Hardware Fault)이 없으면 CPU STOP.',actions:['OB84 추가','이벤트 반복 발생 시 CPU 교체 검토','Siemens 기술지원 문의'],cat:'cpu'},
+
+  /* ══ CLASS 4: Mode Changes & Stop Events (모드 전환) ═════ */
+  {code:'4300',hex:'16#4300',title:'Backed-up power on',title_kr:'백업 전원 투입 (정상 기동)',cause:'백업 배터리 또는 메모리 카드에 의해 데이터가 보존된 상태로 전원 투입.',cpu_state:'RUN',ob:[],ob_desc:'정상 전원 투입 이벤트입니다.',actions:['정상 이벤트 — 추가 조치 불필요'],cat:'cpu'},
+  {code:'4301',hex:'16#4301',title:'Mode transition from STOP to STARTUP',title_kr:'STOP → STARTUP 모드 전환',cause:'CPU가 STOP 상태에서 기동 시퀀스(STARTUP) 진입.',cpu_state:'RUN',ob:[],ob_desc:'STARTUP 단계 진입 정보성 이벤트. 뒤이어 16#4302가 발생하면 정상 기동.',actions:['정상 이벤트','뒤이어 16#4302 미발생 시 STARTUP 중 오류 — 이후 이벤트 확인'],cat:'cpu'},
+  {code:'4302',hex:'16#4302',title:'Mode transition from STARTUP to RUN',title_kr:'STARTUP → RUN 모드 전환',cause:'CPU가 스타트업 완료 후 정상 RUN 모드로 전환. 전원 인가 후 정상 기동 또는 수동 STOP→RUN 전환 시 발생.',cpu_state:'RUN',ob:['OB100','OB101','OB102'],ob_desc:'OB100(웜 재시작), OB101(핫 재시작), OB102(콜드 재시작) 중 해당 기동 타입 OB가 실행됩니다.',actions:['정상 이벤트 — 추가 조치 불필요','반복적 STARTUP→STOP 발생 시 진단 버퍼 상위 이벤트 확인'],cat:'cpu'},
+  {code:'4303',hex:'16#4303',title:'STOP caused by stop switch',title_kr:'스위치에 의한 STOP',cause:'CPU 전면 패널의 모드 스위치를 STOP 위치로 전환.',cpu_state:'STOP',ob:[],ob_desc:'스위치에 의한 의도적 STOP.',actions:['의도적 조작이 맞는지 확인','운전 재개 필요 시 스위치를 RUN 위치로 전환'],cat:'cpu'},
+  {code:'4304',hex:'16#4304',title:'STOP caused by STOP operation on PG or STOP instruction',title_kr:'PG 명령 또는 STOP 명령에 의한 STOP',cause:'STEP 7/TIA Portal에서 온라인으로 STOP 명령 실행 또는 프로그램에서 SFC 46(STP) 명령 실행.',cpu_state:'STOP',ob:[],ob_desc:'프로그래밍 도구 또는 프로그램에 의한 STOP.',actions:['의도적 정지인지 확인','PG에서 의도치 않게 발생 시 프로그램 내 SFC46(STP) 호출 확인','운전 재개'],cat:'cpu'},
+  {code:'4305',hex:'16#4305',title:'HOLD: breakpoint reached',title_kr:'HOLD 모드: 브레이크포인트 도달',cause:'STEP 7 디버깅 중 브레이크포인트에 도달하여 CPU가 HOLD 모드로 전환.',cpu_state:'HOLD',ob:[],ob_desc:'디버깅 목적 HOLD 상태.',actions:['디버깅 완료 후 계속 실행 또는 STOP 전환','현장 운전 중 발생 시 PG 연결 확인'],cat:'cpu'},
+  {code:'430E',hex:'16#430E',title:'Memory reset executed',title_kr:'메모리 초기화 실행됨',cause:'CPU 메모리 리셋(MRES) 완료. 모든 프로그램과 데이터 삭제.',cpu_state:'STOP',ob:[],ob_desc:'메모리 초기화 완료. 프로그램 재다운로드 필요.',actions:['프로그램 재다운로드 (STEP 7/TIA Portal)','HW Config 재다운로드','CPU 재기동'],cat:'cpu'},
+  {code:'4510',hex:'16#4510',title:'STOP: violation of CPU data range',title_kr:'CPU 데이터 범위 위반으로 STOP',cause:'프로그램에서 CPU의 허용 데이터 범위를 초과하는 접근 발생.',cpu_state:'STOP',ob:[],ob_desc:'OB로 처리 불가 — 즉각적인 프로그램 수정 필요.',actions:['진단 버퍼에서 오류 발생 블록 확인','해당 블록에서 주소 범위 검토','프로그램 수정 후 재다운로드 및 재기동'],cat:'cpu'},
+  {code:'4520',hex:'16#4520',title:'DEFECT: STOP not possible',title_kr:'결함: STOP 불가',cause:'CPU 내부 결함으로 STOP 전환 자체가 불가능한 심각한 상태.',cpu_state:'STOP',ob:[],ob_desc:'하드웨어 결함. CPU 교체 필요.',actions:['CPU 전원 OFF','CPU 모듈 교체','Siemens 기술지원 문의'],cat:'cpu'},
+  {code:'4521',hex:'16#4521',title:'DEFECT: failure of instruction processing processor',title_kr:'결함: 명령 처리 프로세서 장애',cause:'CPU 명령 처리 프로세서 하드웨어 장애.',cpu_state:'STOP',ob:[],ob_desc:'하드웨어 결함. CPU 교체 필요.',actions:['CPU 전원 OFF → 30초 후 재기동 시도','재기동 후에도 동일 발생 시 CPU 교체','Siemens 기술지원 문의'],cat:'cpu'},
+  {code:'4522',hex:'16#4522',title:'DEFECT: failure of clock chip',title_kr:'결함: 클록 칩 장애',cause:'CPU 내부 클록 칩 하드웨어 장애.',cpu_state:'STOP',ob:[],ob_desc:'하드웨어 결함.',actions:['CPU 재기동 시도','해결 안 되면 CPU 교체'],cat:'cpu'},
+  {code:'4528',hex:'16#4528',title:'DEFECT: failure of scan time monitoring',title_kr:'결함: 스캔 시간 감시 기능 장애',cause:'CPU 내부 스캔 타임 감시 하드웨어 장애.',cpu_state:'STOP',ob:[],ob_desc:'하드웨어 결함.',actions:['CPU 재기동','반복 시 CPU 교체'],cat:'cpu'},
+  {code:'4530',hex:'16#4530',title:'DEFECT: memory test error in internal memory',title_kr:'결함: 내부 메모리 테스트 오류',cause:'CPU 내부 작업 메모리 하드웨어 오류.',cpu_state:'STOP',ob:[],ob_desc:'하드웨어 결함. CPU 교체 필요.',actions:['CPU 메모리 카드 제거 후 재기동','재기동 후에도 동일 시 CPU 교체','Siemens 기술지원 문의'],cat:'cpu'},
+  {code:'4533',hex:'16#4933',title:'Checksum error',title_kr:'체크섬 오류',cause:'CPU 메모리 체크섬 오류 발생.',cpu_state:'STOP',ob:[],ob_desc:'메모리 오류. 프로그램 재다운로드 또는 CPU 교체.',actions:['CPU 메모리 초기화(MRES)','프로그램 재다운로드','반복 시 메모리 카드 및 CPU 교체 검토'],cat:'cpu'},
+  {code:'4540',hex:'16#4540',title:'STOP: internal work memory expansion not seamless',title_kr:'STOP: 내부 작업 메모리 확장 불연속',cause:'S7-400 CPU에서 메모리 확장 서브모듈이 없거나 크기 부족.',cpu_state:'STOP',ob:[],ob_desc:'메모리 서브모듈 추가 또는 교체 필요.',actions:['메모리 서브모듈 용량 확인','적절한 메모리 서브모듈 설치','HW Config 재다운로드'],cat:'cpu'},
+  {code:'4549',hex:'16#4959',title:'One or more modules not ready for operation',title_kr:'하나 이상의 모듈 동작 준비 미완료',cause:'기동 시 일부 모듈이 준비 완료 신호를 보내지 않음.',cpu_state:'RUN',ob:[],ob_desc:'모든 모듈 준비 미완료 상태로 RUN 진입. 해당 모듈 점검 필요.',actions:['진단 버퍼에서 미준비 모듈 확인','해당 모듈 전원 및 체결 상태 점검','HW Config 설정 확인'],cat:'hardware'},
+  {code:'4562',hex:'16#4562',title:'STOP caused by programming error (OB not loaded)',title_kr:'프로그래밍 오류로 STOP (OB 없음)',cause:'프로그래밍 오류 발생 시 OB121이 없어 CPU STOP.',cpu_state:'STOP',ob:['OB121'],ob_desc:'OB121을 추가하면 동일 오류 발생 시 CPU가 RUN을 유지합니다.',actions:['OB121 즉시 추가 후 재다운로드','CPU 재기동','오류 원인 블록 프로그램 수정'],cat:'cpu'},
+  {code:'4563',hex:'16#4563',title:'STOP caused by I/O access error (OB not loaded)',title_kr:'I/O 접근 오류로 STOP (OB122 없음)',cause:'I/O 읽기/쓰기 오류 발생 시 OB122가 없어 CPU STOP.',cpu_state:'STOP',ob:['OB122'],ob_desc:'OB122를 추가하면 동일 오류 발생 시 CPU가 RUN을 유지합니다.',actions:['OB122 즉시 추가 후 재다운로드','CPU 재기동 (STOP→RUN)','I/O 오류 원인 별도 점검'],cat:'io'},
+  {code:'4568',hex:'16#4568',title:'STOP caused by time error (OB not loaded)',title_kr:'시간 오류로 STOP (OB80 없음)',cause:'사이클 시간 초과 발생 시 OB80이 없어 CPU STOP.',cpu_state:'STOP',ob:['OB80'],ob_desc:'OB80을 추가하면 RUN 유지 가능.',actions:['OB80 즉시 추가 후 재다운로드','프로그램 사이클 시간 최적화','CPU 재기동'],cat:'cpu'},
+  {code:'456A',hex:'16#456A',title:'STOP caused by diagnostic error interrupt (OB not loaded)',title_kr:'진단 인터럽트로 STOP (OB82 없음)',cause:'모듈 진단 오류 발생 시 OB82가 없어 CPU STOP.',cpu_state:'STOP',ob:['OB82'],ob_desc:'OB82를 추가하면 RUN 유지 가능.',actions:['OB82 즉시 추가','진단 오류 원인 모듈 점검','CPU 재기동'],cat:'hardware'},
+  {code:'456B',hex:'16#456B',title:'STOP caused by removing/inserting module (OB not loaded)',title_kr:'모듈 삽입/제거로 STOP (OB83 없음)',cause:'모듈 삽입/제거 이벤트 발생 시 OB83이 없어 CPU STOP.',cpu_state:'STOP',ob:['OB83'],ob_desc:'OB83을 추가하면 RUN 유지 가능.',actions:['OB83 즉시 추가','CPU 재기동','모듈 체결 상태 확인'],cat:'hardware'},
+  {code:'456F',hex:'16#456F',title:'STOP caused by rack failure OB (OB not loaded)',title_kr:'랙/스테이션 장애로 STOP (OB86 없음)',cause:'분산 I/O 또는 확장 랙 장애 발생 시 OB86이 없어 CPU STOP.',cpu_state:'STOP',ob:['OB86'],ob_desc:'OB86을 추가하면 RUN 유지 가능.',actions:['OB86 즉시 추가 (최우선)','CPU 재기동','장애 원인 스테이션/랙 점검'],cat:'hardware'},
+  {code:'4570',hex:'16#4570',title:'STOP caused by hardware interrupt (OB not loaded)',title_kr:'하드웨어 인터럽트로 STOP (OB40 없음)',cause:'I/O 모듈 하드웨어 인터럽트 발생 시 OB40이 없어 CPU STOP.',cpu_state:'STOP',ob:['OB40'],ob_desc:'OB40을 추가하면 RUN 유지 가능.',actions:['OB40~OB47 중 필요한 OB 추가','CPU 재기동','인터럽트 발생 모듈 확인'],cat:'hardware'},
+  {code:'4578',hex:'16#4578',title:'STOP caused by unknown opcode',title_kr:'알 수 없는 명령어로 STOP',cause:'CPU가 지원하지 않는 명령어를 프로그램에서 사용.',cpu_state:'STOP',ob:[],ob_desc:'OB로 처리 불가 — 프로그램 수정 필요.',actions:['오류 발생 블록 확인','CPU 버전과 호환되지 않는 명령어 수정','CPU 펌웨어 업데이트 검토'],cat:'cpu'},
+  {code:'457F',hex:'16#457F',title:'STOP caused by STOP command',title_kr:'STOP 명령에 의한 정지',cause:'프로그램 내 SFC46(STP) 명령 실행에 의한 STOP.',cpu_state:'STOP',ob:[],ob_desc:'프로그램에 의한 의도적 STOP.',actions:['프로그램에서 SFC46 호출 조건 확인','STOP 조건 해제 후 재기동'],cat:'cpu'},
+  {code:'4580',hex:'16#4580',title:'STOP: backup buffer contents inconsistent',title_kr:'STOP: 백업 버퍼 내용 불일치',cause:'배터리 방전으로 RAM 데이터 손실 후 복귀 시 데이터 불일치.',cpu_state:'STOP',ob:[],ob_desc:'메모리 초기화 후 프로그램 재다운로드 필요.',actions:['CPU 메모리 초기화(MRES)','프로그램 및 HW Config 재다운로드','배터리 교체'],cat:'power'},
+  {code:'43B0',hex:'16#43B0',title:'Firmware update / backup was successful',title_kr:'펌웨어 업데이트/백업 성공',cause:'CPU 또는 모듈 펌웨어 업데이트 또는 백업이 성공적으로 완료.',cpu_state:'RUN',ob:[],ob_desc:'정상 이벤트.',actions:['정상 이벤트 — 추가 조치 불필요'],cat:'cpu'},
+
+  /* ══ CLASS 5: Runtime Status Events (런타임 상태) ════════ */
+  {code:'530D',hex:'16#530D',title:'New startup information in STOP mode',title_kr:'STOP 모드에서 새 기동 정보',cause:'CPU가 STOP 상태에서 새로운 기동 설정 정보를 수신.',cpu_state:'STOP',ob:[],ob_desc:'정보성 이벤트.',actions:['CPU 재기동 후 정상 동작 확인'],cat:'cpu'},
+  {code:'5311',hex:'16#5311',title:'Startup despite missing completed message from module(s)',title_kr:'모듈 준비 완료 메시지 미수신 상태에서 기동',cause:'일부 모듈이 준비 완료 메시지를 보내지 않았으나 CPU가 기동 완료 처리.',cpu_state:'RUN',ob:[],ob_desc:'정보성 이벤트. 관련 모듈 점검 권장.',actions:['해당 모듈 전원 및 체결 상태 확인','HW Config 설정 확인'],cat:'hardware'},
+  {code:'5961',hex:'16#5961',title:'Parameter assignment error',title_kr:'파라미터 할당 오류',cause:'모듈 파라미터 설정 오류.',cpu_state:'RUN',ob:[],ob_desc:'파라미터 오류 이벤트. HW Config 재점검.',actions:['HW Config에서 오류 모듈 파라미터 수정','재다운로드'],cat:'hardware'},
+  {code:'596A',hex:'16#596A',title:'PROFINET IO: IP address of IO device already present',title_kr:'Profinet IO 장치 IP 주소 중복',cause:'IP 주소 충돌. 동일 IP를 가진 장치가 네트워크에 이미 존재.',cpu_state:'RUN',ob:[],ob_desc:'IP 주소 중복 경고.',actions:['네트워크에서 IP 중복 장치 식별','IP 주소 재할당','장치 이름(Device Name)으로 IP 자동 할당 설정 확인'],cat:'comms'},
+  {code:'5979',hex:'16#5979',title:'Diagnostics alarm from DP interface: EXTF LED on',title_kr:'DP 인터페이스 진단 경보: EXTF LED 켜짐',cause:'Profibus DP 인터페이스에서 외부 장애 감지. EXTF LED 점등.',cpu_state:'RUN',ob:[],ob_desc:'DP 인터페이스 진단 경보.',actions:['Profibus 케이블 및 슬레이브 상태 확인','EXTF LED 점등 원인 점검'],cat:'comms'},
+
+  /* ══ CLASS 6: Communication Events (통신 이벤트) ════════ */
+  {code:'6500',hex:'16#6500',title:'Connection ID exists twice on module',title_kr:'연결 ID 중복',cause:'같은 연결 ID가 모듈에서 두 번 사용됨. HW Config 설정 오류.',cpu_state:'RUN',ob:[],ob_desc:'통신 오류 이벤트.',actions:['HW Config에서 연결 ID 중복 확인','연결 설정 수정 후 재다운로드'],cat:'comms'},
+  {code:'6501',hex:'16#6501',title:'Connection resources inadequate',title_kr:'연결 리소스 부족',cause:'CPU 또는 통신 카드의 최대 연결 수 초과.',cpu_state:'RUN',ob:[],ob_desc:'연결 수 부족.',actions:['현재 활성 연결 수 확인','불필요한 연결 삭제','더 많은 연결을 지원하는 CPU/CP 사용 검토'],cat:'comms'},
+  {code:'6510',hex:'16#6510',title:'CFB structure error in instance DB',title_kr:'인스턴스 DB CFB 구조 오류',cause:'FB 인스턴스 DB 구조가 FB 인터페이스와 불일치.',cpu_state:'STOP',ob:[],ob_desc:'프로그램 오류.',actions:['해당 FB 인스턴스 DB 삭제 후 재생성','FB 재컴파일 후 다운로드'],cat:'cpu'},
+  {code:'6521',hex:'16#6521',title:'No memory sub-module and no internal memory available',title_kr:'메모리 서브모듈 및 내부 메모리 없음',cause:'S7-400에서 메모리 서브모듈이 없고 내부 메모리도 부족.',cpu_state:'STOP',ob:[],ob_desc:'메모리 서브모듈 설치 필요.',actions:['메모리 서브모듈 설치','적절한 용량의 메모리 카드 사용'],cat:'cpu'},
+  {code:'6526',hex:'16#6526',title:'Memory reset request due to memory replacement',title_kr:'메모리 교체로 인한 메모리 초기화 요청',cause:'메모리 카드/서브모듈 교체 후 메모리 초기화 필요.',cpu_state:'STOP',ob:[],ob_desc:'메모리 초기화 후 재다운로드 필요.',actions:['CPU 메모리 초기화(MRES)','프로그램 재다운로드'],cat:'cpu'},
+  {code:'6560',hex:'16#6560',title:'SCAN overflow',title_kr:'스캔 오버플로우',cause:'스캔 버퍼 용량 초과.',cpu_state:'RUN',ob:[],ob_desc:'통신 부하 과다.',actions:['통신 부하 감소','스캔 설정 최적화'],cat:'comms'},
+
+  /* ══ CLASS 8: Module Diagnostic Events (모듈 진단) ════════ */
+  {code:'8x00',hex:'16#8x00',title:'Module fault/OK',title_kr:'모듈 장애/정상 (일반)',cause:'모듈 일반 장애 또는 정상 복구 이벤트. x는 모듈 타입 식별자.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82(Diagnostic Interrupt)에서 처리됩니다.',actions:['OB82 추가','진단 버퍼에서 상세 이벤트 코드 확인','해당 모듈 점검'],cat:'hardware'},
+  {code:'8x01',hex:'16#8x01',title:'Internal error (module)',title_kr:'모듈 내부 오류',cause:'모듈 내부 하드웨어 또는 펌웨어 오류.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','모듈 재삽입','모듈 교체 검토'],cat:'hardware'},
+  {code:'8x03',hex:'16#8x03',title:'Channel fault',title_kr:'채널 오류',cause:'I/O 모듈의 특정 채널 오류 (단선, 단락, 범위 초과 등).',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','오류 채널 확인 (STEP 7 모듈 진단)','필드 배선 점검','모듈 교체 검토'],cat:'hardware'},
+  {code:'8x04',hex:'16#8x04',title:'External auxiliary voltage missing',title_kr:'외부 보조 전압 없음',cause:'모듈 외부 보조 전원(24VDC) 미공급.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','모듈 외부 24VDC 전원 확인','퓨즈 및 배선 점검'],cat:'hardware'},
+  {code:'8x05',hex:'16#8x05',title:'Front panel connector not plugged in',title_kr:'전면 커넥터 미삽입',cause:'모듈 전면 패널 커넥터(배선 커넥터)가 삽입되지 않음.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','전면 커넥터 삽입 확인 및 체결'],cat:'hardware'},
+  {code:'8x34',hex:'16#8x34',title:'Internal power supply failed',title_kr:'모듈 내부 전원 장애',cause:'모듈 내부 전원 공급 장치 장애.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','모듈 교체'],cat:'hardware'},
+  {code:'8x35',hex:'16#8x35',title:'BATTF: battery exhausted',title_kr:'모듈 배터리 소진',cause:'모듈 백업 배터리 소진.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','모듈 배터리 교체'],cat:'power'},
+  {code:'8x40',hex:'16#8x40',title:'Expansion rack failure (module)',title_kr:'확장 랙 장애 (모듈)',cause:'모듈에서 확장 랙 장애 감지.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','OB86 추가','확장 랙 전원 및 케이블 점검'],cat:'hardware'},
+  {code:'8x44',hex:'16#8x44',title:'ADC/DAC error',title_kr:'ADC/DAC 오류',cause:'아날로그 모듈 내부 ADC(입력) 또는 DAC(출력) 변환 오류.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','아날로그 모듈 교체','배선 품질 확인'],cat:'hardware'},
+  {code:'8x45',hex:'16#8x45',title:'Fuse tripped',title_kr:'퓨즈 트립',cause:'모듈 또는 채널 내부 퓨즈 차단 (과전류, 단락 등).',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','단락/과전류 원인 제거','모듈 교체 (퓨즈 교체 불가 모델 많음)'],cat:'hardware'},
+  {code:'8x50',hex:'16#8x50',title:'Configuration/parameter assignment error (Analog input)',title_kr:'아날로그 입력 파라미터 설정 오류',cause:'아날로그 입력 모듈의 파라미터(측정 범위, 타입 등) 설정 오류.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','HW Config에서 아날로그 모듈 파라미터 재설정','재다운로드'],cat:'hardware'},
+  {code:'8x51',hex:'16#8x51',title:'Common mode error (Analog input)',title_kr:'공통 모드 오류 (아날로그 입력)',cause:'아날로그 입력 신호의 공통 모드 전압이 허용 범위 초과.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','센서 접지 상태 확인','차동 입력 배선 점검','쉴드 배선 확인'],cat:'hardware'},
+  {code:'8x54',hex:'16#8x54',title:'Wire break (Analog input)',title_kr:'단선 (아날로그 입력)',cause:'아날로그 입력 모듈에서 채널 단선 감지 (4~20mA 루프 또는 전압 신호).',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','해당 채널 배선 점검','센서 및 커넥터 확인','저항 측정으로 단선 확인'],cat:'hardware'},
+  {code:'8x56',hex:'16#8x56',title:'Measuring range undershoot',title_kr:'측정 범위 미달',cause:'아날로그 입력 신호가 설정된 측정 범위 하한보다 낮음.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','센서 출력 신호 측정','측정 범위 설정 재확인','센서 불량 검토'],cat:'hardware'},
+  {code:'8x57',hex:'16#8x57',title:'Measuring range exceeded',title_kr:'측정 범위 초과',cause:'아날로그 입력 신호가 설정된 측정 범위 상한을 초과.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','센서 출력 신호 측정','측정 범위 설정 재확인','배선 단락 확인'],cat:'hardware'},
+  {code:'8x64',hex:'16#8x64',title:'Wire break (Analog output)',title_kr:'단선 (아날로그 출력)',cause:'아날로그 출력 모듈에서 채널 단선 감지.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','출력 배선 점검','액추에이터 연결 확인'],cat:'hardware'},
+  {code:'8x66',hex:'16#8x66',title:'No load voltage (Analog output)',title_kr:'부하 전압 없음 (아날로그 출력)',cause:'아날로그 출력 모듈 부하 전압 미공급.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','24VDC 부하 전원 확인','퓨즈 점검'],cat:'hardware'},
+  {code:'8x74',hex:'16#8x74',title:'Wire break (Digital input)',title_kr:'단선 (디지털 입력)',cause:'디지털 입력 모듈에서 채널 단선 감지 (IEC 타입 지원 모듈).',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','해당 DI 채널 배선 점검','센서/스위치 확인'],cat:'hardware'},
+  {code:'8x82',hex:'16#8x82',title:'P short circuit (Digital output)',title_kr:'P측 단락 (디지털 출력)',cause:'디지털 출력 채널에서 P(+24V)측 단락 발생.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','단락 원인 제거 (배선/부하 확인)','출력 채널 OFF 후 재기동'],cat:'hardware'},
+  {code:'8x85',hex:'16#8x85',title:'Fuse tripped (Digital output)',title_kr:'퓨즈 트립 (디지털 출력)',cause:'디지털 출력 그룹 퓨즈 차단.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','단락 원인 제거','모듈 내장 퓨즈 교체 (교체 가능 모델) 또는 모듈 교체'],cat:'hardware'},
+  {code:'8x86',hex:'16#8x86',title:'No load voltage (Digital output)',title_kr:'부하 전압 없음 (디지털 출력)',cause:'디지털 출력 모듈 부하 전원(24VDC) 미공급.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','출력 모듈 24VDC 부하 전원 확인','전원 공급 배선 점검'],cat:'hardware'},
+  {code:'8x87',hex:'16#8x87',title:'Excessive temperature (Digital output)',title_kr:'과열 (디지털 출력)',cause:'디지털 출력 모듈 과열.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82에서 처리.',actions:['OB82 추가','출력 부하 전류 확인','환경 온도 확인','냉각 개선'],cat:'hardware'},
+
+  /* ══ CLASS 9: Standard User Events (표준 사용자 이벤트) ═══ */
+  {code:'9001',hex:'16#9001',title:'Automatic mode',title_kr:'자동 모드 전환',cause:'공정 제어 소프트웨어(STEP 7 Message System 등)에서 자동 모드 이벤트 발생.',cpu_state:'RUN',ob:[],ob_desc:'사용자 정의 이벤트.',actions:['정보성 이벤트 — 공정 제어 로직 확인'],cat:'cpu'},
+  {code:'9101',hex:'16#9101',title:'Manual mode',title_kr:'수동 모드 전환',cause:'공정이 수동 모드로 전환됨.',cpu_state:'RUN',ob:[],ob_desc:'사용자 정의 이벤트.',actions:['정보성 이벤트'],cat:'cpu'},
+  {code:'91F0',hex:'16#91F0',title:'Overflow',title_kr:'오버플로우',cause:'수치 연산에서 오버플로우 발생.',cpu_state:'RUN',ob:[],ob_desc:'사용자 이벤트. 프로그램 로직 확인.',actions:['프로그램에서 오버플로우 발생 연산 확인','데이터 범위 검토'],cat:'cpu'},
+  {code:'91F2',hex:'16#91F2',title:'Division by zero',title_kr:'0으로 나누기',cause:'프로그램에서 0으로 나누기 연산 발생.',cpu_state:'RUN',ob:[],ob_desc:'사용자 이벤트.',actions:['프로그램에서 나눗셈 전 분모 0 여부 확인 로직 추가'],cat:'cpu'},
+
+  /* ══ 전원 / 배터리 ══════════════════════════════════ */
+  {code:'3941',hex:'16#3941',title:'Battery low warning',title_kr:'배터리 부족 경고',cause:'CPU RAM 백업용 배터리 전압 저하.',cpu_state:'RUN',ob:[],ob_desc:'경고 이벤트 — CPU는 계속 동작. 배터리 조속히 교체.',actions:['CPU 배터리(CR2032 또는 전용 리튬) 즉시 교체','교체 전 CPU 전원 ON 상태 유지 (전원 OFF 시 RAM 데이터 손실)','메모리 카드 사용 시 프로그램 손실 없음','교체 후 진단 버퍼 경고 해제 확인'],cat:'power'},
+  {code:'3942B',hex:'16#3942',title:'Battery discharged / failed (power)',title_kr:'배터리 완전 방전 / 불량',cause:'CPU 배터리가 완전히 소진되거나 미장착 상태.',cpu_state:'RUN',ob:[],ob_desc:'경고 이벤트. 전원 차단 시 RAM 데이터 즉시 손실.',actions:['CPU 배터리 즉시 교체 (전원 ON 상태에서)','교체 후 CPU 메모리 카드로 프로그램 복원 확인','향후 메모리 카드(FLASH) 사용 권장'],cat:'power'},
+  {code:'7801',hex:'16#7801',title:'Power supply fault on central rack',title_kr:'중앙 랙 전원 공급 장치 이상',cause:'PS 모듈 과부하, 입력 전압 불안정 또는 범위 초과, PS 모듈 고장.',cpu_state:'STOP',ob:[],ob_desc:'전원 장애는 OB로 방지 불가. 즉각 하드웨어 점검 필요.',actions:['AC 입력 전압(120/230VAC) 또는 DC 입력(24VDC) 측정','PS 모듈 LED 상태 확인','전체 부하 전류 계산 (용량 초과 여부)','PS 모듈 교체 검토'],cat:'power'},
+  {code:'7802',hex:'16#7802',title:'Power supply fault on expansion rack',title_kr:'확장 랙 전원 공급 장치 이상',cause:'확장 랙의 PS 모듈 과부하 또는 고장.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 추가','확장 랙 전원 모듈 LED 확인','입력 전압 측정','PS 모듈 교체 검토'],cat:'power'},
+
+  /* ══ 시간 / 클록 ════════════════════════════════════ */
+  {code:'4700',hex:'16#4700',title:'Internal CPU time set',title_kr:'CPU 내부 시간 설정됨',cause:'PG/PC 또는 HMI에서 CPU 내부 시계 설정.',cpu_state:'RUN',ob:[],ob_desc:'정보성 이벤트.',actions:['정상 이벤트 — 추가 조치 불필요'],cat:'cpu'},
+  {code:'4701',hex:'16#4701',title:'Time-of-day interrupt (OB10~OB17)',title_kr:'시각 인터럽트 발생',cause:'설정된 특정 시각/날짜에 CPU가 시각 인터럽트 OB 실행.',cpu_state:'RUN',ob:['OB10'],ob_desc:'OB10~OB17(Time-of-Day Interrupt)이 없으면 CPU STOP.',actions:['OB10~OB17 프로젝트 추가','설정된 시각/날짜 확인','인터럽트 활성화 여부 확인'],cat:'cpu'},
+
+  /* ══ 통신 / MPI / Profibus ════════════════════════ */
+  {code:'6511',hex:'16#6511',title:'Profibus DP: Station failure',title_kr:'프로피버스 DP 스테이션 두절',cause:'Profibus DP 네트워크 단선, 슬레이브 전원 차단, 종단 저항 누락, 주소 중복.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86(Rack/Station Failure)이 없으면 CPU STOP.',actions:['OB86 추가 (최우선)','슬레이브 전원(24VDC) 확인','Profibus 케이블 커넥터 체결 확인','종단 저항(220Ω) 설치 여부 확인','슬레이브 주소 중복 여부 확인'],cat:'comms'},
+  {code:'6512',hex:'16#6512',title:'Profibus DP: Station return',title_kr:'프로피버스 DP 스테이션 복구',cause:'두절된 DP 슬레이브가 다시 온라인.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트도 OB86에서 처리됩니다.',actions:['정상 복구 이벤트','반복 발생 시 케이블/커넥터 품질 점검'],cat:'comms'},
+  {code:'6521B',hex:'16#6521',title:'Profibus DP: Bus fault (all slaves lost)',title_kr:'프로피버스 버스 전체 장애',cause:'Profibus 버스 전체 통신 불능. 케이블 단선, 단락, 종단 저항 양끝 누락.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86 없으면 CPU STOP.',actions:['OB86 추가 (최우선)','케이블 전구간 단선/단락 점검','양끝 종단 저항(220Ω) 확인','전송 속도 일치 여부 확인'],cat:'comms'},
+  {code:'6522',hex:'16#6522',title:'Profibus DP: Bus fault cleared',title_kr:'프로피버스 버스 장애 복구',cause:'Profibus 버스 전체 장애 해제.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트.',actions:['정상 복구 이벤트'],cat:'comms'},
+  {code:'6531',hex:'16#6531',title:'Profibus DP: Slave configuration mismatch',title_kr:'프로피버스 슬레이브 구성 불일치',cause:'HW Config 설정과 실제 슬레이브 구성 불일치.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86 없으면 CPU STOP.',actions:['OB86 추가','HW Config 슬레이브 구성 재확인','GSD 파일 버전 확인','HW Config 수정 후 재다운로드'],cat:'comms'},
+  {code:'4630',hex:'16#4630',title:'PROFINET IO: Station failure',title_kr:'프로피넷 IO 스테이션 두절',cause:'Profinet IO 디바이스 전원 차단, 케이블 단선, IP 충돌, 디바이스 이름 불일치.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 추가 (최우선)','IO 디바이스 전원 확인','이더넷 케이블 및 스위치 포트 확인','IP 주소 중복 여부 확인','디바이스 이름(Device Name) 일치 여부 확인'],cat:'comms'},
+  {code:'4631',hex:'16#4631',title:'PROFINET IO: Station return',title_kr:'프로피넷 IO 스테이션 복구',cause:'두절된 Profinet IO 디바이스 복귀.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트도 OB86에서 처리됩니다.',actions:['정상 복구 이벤트','반복 발생 시 네트워크 품질 점검'],cat:'comms'},
+  {code:'4632',hex:'16#4632',title:'PROFINET IO: Configuration mismatch',title_kr:'프로피넷 IO 구성 불일치',cause:'IO 디바이스 구성이 HW Config와 불일치.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86 없으면 CPU STOP.',actions:['OB86 추가','TIA Portal에서 IO 디바이스 구성 재확인','GSDML 파일 버전 확인'],cat:'comms'},
+  {code:'6411',hex:'16#6411',title:'Expansion rack failure',title_kr:'확장 랙 장애',cause:'확장 랙과 중앙 랙 간 통신 두절.',cpu_state:'RUN (OB86 있을 경우)',ob:['OB86'],ob_desc:'OB86이 없으면 CPU STOP.',actions:['OB86 추가 (최우선)','확장 랙 전원 확인','IM 모듈 LED 점검','IM 케이블 체결 확인'],cat:'hardware'},
+  {code:'6412',hex:'16#6412',title:'Expansion rack return',title_kr:'확장 랙 복구',cause:'두절된 확장 랙 복귀.',cpu_state:'RUN',ob:['OB86'],ob_desc:'복구 이벤트.',actions:['정상 복구 이벤트'],cat:'hardware'},
+  {code:'6900',hex:'16#6900',title:'MPI / DP interface error',title_kr:'MPI/DP 인터페이스 오류',cause:'CPU MPI 또는 DP 포트에서 통신 오류 발생.',cpu_state:'RUN',ob:[],ob_desc:'통신 오류 이벤트. CPU는 동작 유지.',actions:['MPI 케이블 체결 상태 확인','버스 주소 및 전송 속도 확인','종단 저항 설치 여부 확인'],cat:'comms'},
+  {code:'3841',hex:'16#3841',title:'Module error / Diagnostic interrupt incoming',title_kr:'모듈 오류 발생 (진단 인터럽트)',cause:'I/O 모듈 또는 분산 I/O 슬레이브 내부 진단 경보 발생.',cpu_state:'RUN (OB82 있을 경우)',ob:['OB82'],ob_desc:'OB82가 없으면 CPU STOP.',actions:['OB82 추가 (최우선)','오류 모듈/슬롯 확인','모듈 LED(SF/DIAG) 상태 확인','채널 진단 정보 확인','모듈 교체 검토'],cat:'hardware'},
+  {code:'0A01',hex:'16#0A01',title:'OB1 (Program Cycle) not found',title_kr:'OB1 없음 (프로그램 사이클 없음)',cause:'프로젝트에 OB1이 존재하지 않아 CPU가 RUN 모드 진입 불가.',cpu_state:'STOP',ob:['OB1'],ob_desc:'OB1은 필수 블록. OB1 없이는 CPU가 절대 RUN 모드로 진입하지 않습니다.',actions:['STEP 7 또는 TIA Portal에서 OB1 생성','OB1 내용 작성 후 CPU에 다운로드','CPU 재기동'],cat:'cpu'},
+  {code:'8104',hex:'16#8104',title:'Error accessing block (DB/FC/FB not found)',title_kr:'블록 접근 오류 (DB/FC/FB 없음)',cause:'프로그램에서 호출하는 DB, FC, FB 번호가 CPU에 없거나 번호 불일치.',cpu_state:'STOP (OB85 없을 경우)',ob:['OB85'],ob_desc:'OB85(Program Cycle Error)가 있으면 RUN 유지 가능.',actions:['OB85 추가 검토','호출하는 DB/FC/FB 번호 확인','해당 블록이 CPU에 다운로드됐는지 확인','블록 재다운로드'],cat:'cpu'},
+  {code:'4500',hex:'16#4500',title:'CPU stop due to programming error',title_kr:'프로그래밍 오류로 인한 CPU 정지',cause:'프로그램 실행 중 허용되지 않는 명령, 잘못된 주소 참조 등.',cpu_state:'STOP',ob:['OB121'],ob_desc:'OB121(Programming Error)이 있으면 RUN 유지 가능.',actions:['OB121 추가 검토','STEP 7 온라인 모드에서 오류 블록 확인','해당 블록 로직 검토','프로그램 수정 후 재다운로드'],cat:'cpu'},
+  {code:'4502',hex:'16#4502',title:'CPU stop caused by hardware watchdog',title_kr:'하드웨어 와치독으로 인한 CPU 정지',cause:'CPU 내부 와치독 타이머 만료. 스캔 사이클 초과 또는 CPU 하드웨어 오류.',cpu_state:'STOP',ob:[],ob_desc:'OB로 처리 불가 — CPU 하드웨어 점검 또는 교체 필요.',actions:['CPU 전원 OFF → 30초 후 재기동','메모리 카드 제거 후 재기동 시도','스캔 사이클 시간 설정 확인','CPU 모듈 교체 고려'],cat:'cpu'},
+  {code:'4550',hex:'16#4550',title:'DEFECT: internal system error',title_kr:'내부 시스템 오류 (DEFECT)',cause:'CPU 내부 시스템 오류.',cpu_state:'STOP',ob:[],ob_desc:'OB로 처리 불가.',actions:['CPU 재기동','반복 시 CPU 교체','Siemens 기술지원 문의'],cat:'cpu'}
+];
+const CAT_MAP = {
+  hardware:{label:'하드웨어', cls:'ri-cat-hw'},
+  cpu:{label:'CPU',          cls:'ri-cat-cpu'},
+  io:{label:'I/O',           cls:'ri-cat-io'},
+  comms:{label:'통신',       cls:'ri-cat-comms'},
+  power:{label:'전원',       cls:'ri-cat-power'},
+  startup:{label:'기동',     cls:'ri-cat-comms'}
+};
+
+const LED_DATA = [
+  {id:'RUN',  name:'RUN',  full:'RUN Mode Indicator',  color:'g'},
+  {id:'STOP', name:'STOP', full:'STOP Mode Indicator',  color:'y'},
+  {id:'SF',   name:'SF',   full:'System Fault',         color:'r'},
+  {id:'BF',   name:'BF',   full:'Bus Fault',            color:'r'},
+  {id:'MAINT',name:'MAINT',full:'Maintenance Required', color:'y'},
+  {id:'FRCE', name:'FRCE', full:'Force / I/O Forcing',  color:'y'}
+];
+
+const LED_COMBOS = [
+  {combo:{RUN:'solid',STOP:'off',SF:'off',BF:'off',MAINT:'off',FRCE:'off'},label:'정상 RUN',diag:'CPU 정상 운전 중',detail:'모든 이상 없이 CPU가 RUN 모드로 정상 동작 중입니다.',actions:['추가 조치 불필요']},
+  {combo:{RUN:'blink',STOP:'off',SF:'off',BF:'off',MAINT:'off',FRCE:'off'},label:'RUN 깜빡임',diag:'STARTUP 진행 중 (기동 처리 중)',detail:'CPU가 STARTUP 단계를 수행 중입니다. OB100/101/102가 실행됩니다.',actions:['정상 기동 과정','수 초 내 RUN 점등으로 변경 안 되면 오류 확인']},
+  {combo:{RUN:'off',STOP:'solid',SF:'off',BF:'off',MAINT:'off',FRCE:'off'},label:'STOP만 점등',diag:'CPU STOP 상태 (정상 STOP)',detail:'CPU가 STOP 모드입니다. 프로그램이 실행되지 않고 출력은 모두 0입니다.',actions:['STOP 원인 확인 (진단 버퍼 조회)','프로그래밍 도구로 원인 파악 후 RUN 전환']},
+  {combo:{RUN:'off',STOP:'blink',SF:'off',BF:'off',MAINT:'off',FRCE:'off'},label:'STOP 깜빡임',diag:'메모리 초기화 요청 (MRES)',detail:'CPU가 메모리 초기화를 요청합니다. 스위치를 MRES 위치로 이동하거나 이미 MRES 진행 중입니다.',actions:['메모리 초기화 진행 (스위치 MRES 조작)','초기화 후 프로그램 재다운로드']},
+  {combo:{RUN:'off',STOP:'solid',SF:'solid',BF:'off',MAINT:'off',FRCE:'off'},label:'STOP + SF',diag:'오류에 의한 STOP',detail:'오류로 인해 CPU가 STOP 모드로 전환되었습니다. 진단 버퍼에서 원인을 파악해야 합니다.',actions:['진단 버퍼(Diagnostic Buffer) 즉시 확인','Event ID 검색으로 원인 파악','OB 누락 여부 확인 후 추가','원인 해소 후 CPU 재기동']},
+  {combo:{RUN:'solid',STOP:'off',SF:'solid',BF:'off',MAINT:'off',FRCE:'off'},label:'RUN + SF',diag:'RUN 중 시스템 오류 발생',detail:'CPU는 RUN을 유지하지만 시스템 오류(모듈 진단, I/O 접근 오류 등)가 발생했습니다.',actions:['진단 버퍼 확인','Event ID 검색으로 원인 파악','해당 OB(OB82, OB122 등) 처리 확인']},
+  {combo:{RUN:'solid',STOP:'off',SF:'off',BF:'solid',MAINT:'off',FRCE:'off'},label:'RUN + BF 고정',diag:'버스 구성 오류 또는 슬레이브 미응답',detail:'Profibus/MPI 버스에 구성 오류가 있거나, HW Config와 실제 버스 구성이 다릅니다.',actions:['HW Config 재확인 및 재다운로드','버스 주소 및 전송 속도 확인','케이블 및 커넥터 점검']},
+  {combo:{RUN:'solid',STOP:'off',SF:'solid',BF:'blink',MAINT:'off',FRCE:'off'},label:'SF 고정 + BF 깜빡',diag:'Profibus/Profinet 통신 노드 두절 + 시스템 오류',detail:'버스에 연결된 슬레이브 또는 IO 디바이스가 응답하지 않고 시스템 오류도 동시 발생.',actions:['OB86 존재 여부 확인 (최우선)','케이블 및 전원 점검','진단 버퍼에서 Event ID 확인']},
+  {combo:{RUN:'solid',STOP:'off',SF:'off',BF:'blink',MAINT:'off',FRCE:'off'},label:'BF 깜빡임',diag:'Profibus DP 슬레이브 간헐 두절',detail:'슬레이브가 간헐적으로 응답하지 않습니다. 케이블 불량 또는 전원 불안정.',actions:['OB86 추가 확인','케이블/커넥터 품질 점검','종단 저항 설치 확인']},
+  {combo:{RUN:'solid',STOP:'off',SF:'blink',BF:'off',MAINT:'off',FRCE:'off'},label:'SF 깜빡임만',diag:'진단 인터럽트 발생 (모듈 경보)',detail:'I/O 모듈에서 진단 이벤트가 발생했습니다. OB82가 없으면 CPU STOP 위험.',actions:['OB82 존재 여부 즉시 확인','해당 모듈 점검','진단 버퍼 확인']},
+  {combo:{RUN:'solid',STOP:'off',SF:'off',BF:'off',MAINT:'solid',FRCE:'off'},label:'MAINT 점등',diag:'유지보수 요구 (Maintenance Required)',detail:'모듈 교체 권고, 배터리 방전, 또는 펌웨어 업데이트 필요 상태.',actions:['CPU 배터리 확인','TIA Portal 유지보수 진단 실행','배터리 또는 해당 모듈 교체']},
+  {combo:{RUN:'solid',STOP:'off',SF:'off',BF:'off',MAINT:'off',FRCE:'solid'},label:'FRCE 점등',diag:'I/O 강제 설정 활성 (Force)',detail:'하나 이상의 I/O 포인트가 강제(Force) 설정 중입니다. 현장 운전에 주의가 필요합니다.',actions:['TIA Portal에서 Force 테이블 확인','강제 설정이 필요하지 않은 포인트 해제','현장 운전 중 Force는 즉시 해제 권장']},
+  {combo:{RUN:'off',STOP:'solid',SF:'solid',BF:'solid',MAINT:'off',FRCE:'off'},label:'STOP + SF + BF',diag:'심각한 복합 오류로 STOP',detail:'CPU 내부 오류와 통신 버스 오류가 동시에 발생하여 STOP. 즉각 점검 필요.',actions:['진단 버퍼 즉시 확인','CPU 재기동 시도','전원 공급 품질 점검','비상 유지보수 시행']},
+  {combo:{RUN:'off',STOP:'off',SF:'solid',BF:'off',MAINT:'off',FRCE:'off'},label:'전체 소등 후 SF만',diag:'CPU DEFECT (심각한 하드웨어 오류)',detail:'CPU 하드웨어 결함. 교체가 필요한 수준의 오류입니다.',actions:['CPU 전원 OFF → 30초 후 재기동','재기동 후에도 동일 현상 → CPU 모듈 교체','Siemens 기술지원 문의']}
+];
+
+/* ══ 통신 카드 LED 데이터 ══════════════════════════════════ */
+const COMMS_LED_DATA = {
+  cp343: {
+    title:'CP 343-1 (S7-300 Profinet/Ethernet CP)',
+    leds:[
+      {name:'PWR',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'CP 전원 정상 공급'},
+        {state:'소등',meaning:'전원 없음 또는 CP 장애'}
+      ]},
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'시스템 장애 — CP 내부 오류 또는 설정 오류'},
+        {state:'깜빡임 (적색)',meaning:'CP 초기화 중 또는 펌웨어 업데이트 중'}
+      ]},
+      {name:'BF',color:'r',states:[
+        {state:'소등',meaning:'버스/네트워크 정상'},
+        {state:'점등 (적색)',meaning:'네트워크 링크 없음 (케이블 미연결 또는 링크 다운)'},
+        {state:'깜빡임 (적색)',meaning:'Profinet IO 스테이션 연결 오류'}
+      ]},
+      {name:'RX/TX',color:'g',states:[
+        {state:'깜빡임 (녹색)',meaning:'이더넷 데이터 송수신 중 (정상)'},
+        {state:'소등',meaning:'통신 없음'}
+      ]}
+    ]
+  },
+  cp341: {
+    title:'CP 341/CP 340 (S7-300 Serial CP)',
+    leds:[
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'CP 내부 오류 또는 파라미터 설정 오류'},
+        {state:'깜빡임 (적색)',meaning:'CP 초기화 중'}
+      ]},
+      {name:'TXD',color:'g',states:[
+        {state:'깜빡임',meaning:'직렬 데이터 전송 중'},
+        {state:'소등',meaning:'전송 없음'}
+      ]},
+      {name:'RXD',color:'g',states:[
+        {state:'깜빡임',meaning:'직렬 데이터 수신 중'},
+        {state:'소등',meaning:'수신 없음'}
+      ]}
+    ]
+  },
+  cp443: {
+    title:'CP 443-1 (S7-400 Profinet/Ethernet CP)',
+    leds:[
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'CP 내부 장애 또는 파라미터 오류'},
+        {state:'깜빡임 (적색)',meaning:'CP 초기화 또는 설정 오류'}
+      ]},
+      {name:'BF',color:'r',states:[
+        {state:'소등',meaning:'네트워크 정상'},
+        {state:'점등 (적색)',meaning:'이더넷 링크 없음'},
+        {state:'깜빡임 (적색)',meaning:'Profinet IO 통신 장애'}
+      ]},
+      {name:'LINK',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'이더넷 링크 확립됨'},
+        {state:'소등',meaning:'링크 없음 (케이블 점검)'}
+      ]},
+      {name:'RX/TX',color:'g',states:[
+        {state:'깜빡임',meaning:'데이터 송수신 중'},
+        {state:'소등',meaning:'통신 없음'}
+      ]}
+    ]
+  },
+  im153: {
+    title:'IM 153-x (ET200S/ET200M DP Slave Interface)',
+    leds:[
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'I/O 모듈 오류 또는 파라미터 오류'},
+        {state:'깜빡임 (적색)',meaning:'IM 초기화 중'}
+      ]},
+      {name:'BF',color:'r',states:[
+        {state:'소등',meaning:'Profibus DP 통신 정상'},
+        {state:'점등 (적색)',meaning:'Profibus DP 마스터와 통신 두절'},
+        {state:'깜빡임 (적색)',meaning:'Profibus DP 버스 파라미터 불일치 또는 주소 오류'}
+      ]},
+      {name:'ON',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'24VDC 전원 정상'},
+        {state:'소등',meaning:'전원 없음'}
+      ]}
+    ]
+  },
+  im151: {
+    title:'IM 151-x (ET200S Profinet IO Device)',
+    leds:[
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'모듈 오류 또는 파라미터 오류'},
+        {state:'깜빡임 (적색)',meaning:'IM 초기화 또는 Profinet 구성 오류'}
+      ]},
+      {name:'BF',color:'r',states:[
+        {state:'소등',meaning:'Profinet IO 통신 정상'},
+        {state:'점등 (적색)',meaning:'Profinet IO 컨트롤러와 통신 두절'},
+        {state:'깜빡임 (적색)',meaning:'Profinet 디바이스 이름/IP 오류'}
+      ]},
+      {name:'LINK ACT',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'이더넷 링크 확립'},
+        {state:'깜빡임',meaning:'이더넷 데이터 통신 중'}
+      ]}
+    ]
+  }
+};
+
+/* ══ I/O 모듈 LED 데이터 ══════════════════════════════════ */
+const IO_LED_DATA = {
+  di: {
+    title:'디지털 입력 모듈 (SM 321 / DI)',
+    leds:[
+      {name:'SF / DIAG',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'모듈 진단 경보 발생 — 채널 오류, 파라미터 오류, 단선(IEC형) 등. OB82 처리 필요.'},
+        {state:'깜빡임 (적색)',meaning:'모듈 초기화 중 또는 파라미터 재할당 중'}
+      ]},
+      {name:'채널 LED (녹색)',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'해당 입력 채널 신호 ON (24VDC 인가)'},
+        {state:'소등',meaning:'입력 신호 OFF'}
+      ]}
+    ],
+    notes:'고밀도 DI 모듈(SM 321 32채널)은 채널 LED 없는 경우도 있음. 진단 기능 지원 모듈(예: SM 321 DI 16×DC24V HA)만 SF/DIAG LED 존재.'
+  },
+  dq: {
+    title:'디지털 출력 모듈 (SM 322 / DQ)',
+    leds:[
+      {name:'SF / DIAG',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'모듈 진단 경보 — 단락(P/M 단락), 퓨즈 차단, 부하 전압 없음, 과열 등. OB82 처리 필요.'},
+        {state:'깜빡임 (적색)',meaning:'모듈 초기화 중'}
+      ]},
+      {name:'채널 LED (녹색)',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'해당 출력 채널 ON 명령 (CPU 출력 이미지가 1)'},
+        {state:'소등',meaning:'출력 채널 OFF'}
+      ]}
+    ],
+    notes:'부하 전원(L+/M) 미공급 시 SF 점등. 단락 시 자동 보호 후 SF 점등. 퓨즈 트립(SM 322 FA형) 시 SF 점등 및 OB82 호출.'
+  },
+  ai: {
+    title:'아날로그 입력 모듈 (SM 331 / AI)',
+    leds:[
+      {name:'SF / DIAG',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'채널 진단 오류 — 단선(4~20mA 루프), 측정 범위 초과/미달, 공통 모드 오류, 파라미터 오류 등. OB82 처리 필요.'},
+        {state:'깜빡임 (적색)',meaning:'모듈 초기화 중 또는 파라미터 수신 중'}
+      ]}
+    ],
+    notes:'SM 331 AI 8×13bit의 경우 채널별 LED 없음. 측정 범위(4~20mA) 미달 시 단선 경보(8x54). 범위 초과 시 8x57. 파라미터 오류 시 8x50.'
+  },
+  aq: {
+    title:'아날로그 출력 모듈 (SM 332 / AQ)',
+    leds:[
+      {name:'SF / DIAG',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'채널 진단 오류 — 단선(전류 출력 루프), 단락, 부하 전압 없음, 파라미터 오류 등. OB82 처리 필요.'},
+        {state:'깜빡임 (적색)',meaning:'초기화 중'}
+      ]}
+    ],
+    notes:'SM 332 AQ 4×12bit. 전류 출력 단선 시 8x64, 단락 시 8x62, 부하 전압 없음 시 8x66 이벤트 발생.'
+  },
+  fm: {
+    title:'기능 모듈 (FM 350/351/352 등)',
+    leds:[
+      {name:'SF',color:'r',states:[
+        {state:'소등',meaning:'정상'},
+        {state:'점등 (적색)',meaning:'모듈 내부 오류 또는 파라미터 오류'}
+      ]},
+      {name:'RUN',color:'g',states:[
+        {state:'점등 (녹색)',meaning:'FM 모듈 정상 동작 중'},
+        {state:'소등',meaning:'FM 비활성 또는 초기화 중'}
+      ]},
+      {name:'채널 상태 LED',color:'g',states:[
+        {state:'점등',meaning:'해당 기능(카운터, 위치, 등) 활성'},
+        {state:'소등',meaning:'비활성'}
+      ]}
+    ],
+    notes:'FM 모듈 종류에 따라 LED 구성 다름. FM 350-1(카운터)는 RUN, SF, 채널 상태 LED 포함. SF 점등 시 DB 파라미터 재점검 필요.'
+  }
+};
+
+
+const OB_LIST = [
+  /* ══ 필수 OB ════════════════════════════════════ */
+  {ob:'OB1',   en:'Program Cycle',              critical:true,
+   desc:'메인 스캔 사이클 블록. CPU가 RUN 중 반복 실행. 없으면 CPU 절대 RUN 불가.',
+   events:['CPU 기동 시 필수 — 없으면 STOP']},
+
+  /* ══ 기동(Startup) OB ═══════════════════════════ */
+  {ob:'OB100', en:'Warm Restart',                critical:false,
+   desc:'STOP→RUN 전환 시(웜 재시작) 1회 실행. 출력 초기화, 초기값 설정 등에 사용.',
+   events:['16#4301 자동 웜 재시작','16#4302 STARTUP→RUN']},
+  {ob:'OB101', en:'Hot Restart',                 critical:false,
+   desc:'핫 재시작(S7-400 전용) 시 1회 실행. 이전 상태 유지하며 재시작.',
+   events:['S7-400 핫 재시작 시']},
+  {ob:'OB102', en:'Cold Restart',                critical:false,
+   desc:'콜드 재시작 시 1회 실행. 모든 데이터 초기화 후 기동.',
+   events:['수동 콜드 재시작 시']},
+
+  /* ══ 주기(Cyclic) / 시간 인터럽트 OB ═══════════ */
+  {ob:'OB10',  en:'Time-of-Day Interrupt 0',     critical:true,
+   desc:'설정된 날짜/시각에 1회 또는 반복 실행. 없으면 CPU STOP.',
+   events:['설정 시각 도달 시']},
+  {ob:'OB11',  en:'Time-of-Day Interrupt 1',     critical:true,
+   desc:'OB10과 동일. 두 번째 시각 인터럽트.',
+   events:['설정 시각 도달 시']},
+  {ob:'OB12',  en:'Time-of-Day Interrupt 2',     critical:true,
+   desc:'OB10과 동일. 세 번째 시각 인터럽트.',
+   events:['설정 시각 도달 시']},
+  {ob:'OB13',  en:'Time-of-Day Interrupt 3',     critical:true,
+   desc:'OB10과 동일. 네 번째 시각 인터럽트.',
+   events:['설정 시각 도달 시']},
+  {ob:'OB20',  en:'Time Delay Interrupt 0',      critical:true,
+   desc:'SRT_DINT 명령으로 설정된 지연 시간 후 1회 실행. 없으면 CPU STOP.',
+   events:['SRT_DINT 호출 후 지연 시간 경과']},
+  {ob:'OB21',  en:'Time Delay Interrupt 1',      critical:true,
+   desc:'OB20과 동일. 두 번째 지연 인터럽트.',
+   events:['SRT_DINT 호출 후']},
+  {ob:'OB22',  en:'Time Delay Interrupt 2',      critical:true,
+   desc:'OB20과 동일. 세 번째 지연 인터럽트.',
+   events:['SRT_DINT 호출 후']},
+  {ob:'OB23',  en:'Time Delay Interrupt 3',      critical:true,
+   desc:'OB20과 동일. 네 번째 지연 인터럽트.',
+   events:['SRT_DINT 호출 후']},
+  {ob:'OB30',  en:'Cyclic Interrupt 0 (5s)',     critical:false,
+   desc:'기본 주기 5000ms마다 자동 실행. HW Config에서 주기 변경 가능.',
+   events:['5000ms마다 자동 실행']},
+  {ob:'OB31',  en:'Cyclic Interrupt 1 (2s)',     critical:false,
+   desc:'기본 주기 2000ms마다 자동 실행.',
+   events:['2000ms마다 자동 실행']},
+  {ob:'OB32',  en:'Cyclic Interrupt 2 (1s)',     critical:false,
+   desc:'기본 주기 1000ms마다 자동 실행.',
+   events:['1000ms마다 자동 실행']},
+  {ob:'OB33',  en:'Cyclic Interrupt 3 (500ms)',  critical:false,
+   desc:'기본 주기 500ms마다 자동 실행.',
+   events:['500ms마다 자동 실행']},
+  {ob:'OB34',  en:'Cyclic Interrupt 4 (200ms)',  critical:false,
+   desc:'기본 주기 200ms마다 자동 실행.',
+   events:['200ms마다 자동 실행']},
+  {ob:'OB35',  en:'Cyclic Interrupt 5 (100ms)',  critical:false,
+   desc:'기본 주기 100ms마다 자동 실행. PID 제어 등 정밀 시간 처리에 가장 많이 사용.',
+   events:['100ms마다 자동 실행']},
+  {ob:'OB36',  en:'Cyclic Interrupt 6 (50ms)',   critical:false,
+   desc:'기본 주기 50ms마다 자동 실행.',
+   events:['50ms마다 자동 실행']},
+  {ob:'OB37',  en:'Cyclic Interrupt 7 (20ms)',   critical:false,
+   desc:'기본 주기 20ms마다 자동 실행.',
+   events:['20ms마다 자동 실행']},
+  {ob:'OB38',  en:'Cyclic Interrupt 8 (10ms)',   critical:false,
+   desc:'기본 주기 10ms마다 자동 실행.',
+   events:['10ms마다 자동 실행']},
+
+  /* ══ 하드웨어 인터럽트 OB ═══════════════════════ */
+  {ob:'OB40',  en:'Hardware Interrupt 0',        critical:true,
+   desc:'I/O 모듈의 하드웨어 인터럽트 입력(상승/하강 엣지 등) 발생 시 실행. 없으면 CPU STOP.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB41',  en:'Hardware Interrupt 1',        critical:true,
+   desc:'OB40과 동일. 두 번째 HW 인터럽트.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB42',  en:'Hardware Interrupt 2',        critical:true,
+   desc:'OB40과 동일. 세 번째 HW 인터럽트.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB43',  en:'Hardware Interrupt 3',        critical:true,
+   desc:'OB40과 동일. 네 번째 HW 인터럽트.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB44',  en:'Hardware Interrupt 4',        critical:true,
+   desc:'OB40과 동일. 다섯 번째 HW 인터럽트.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB45',  en:'Hardware Interrupt 5',        critical:true,
+   desc:'OB40과 동일.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB46',  en:'Hardware Interrupt 6',        critical:true,
+   desc:'OB40과 동일.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+  {ob:'OB47',  en:'Hardware Interrupt 7',        critical:true,
+   desc:'OB40과 동일.',
+   events:['I/O 모듈 HW 인터럽트 발생']},
+
+  /* ══ 오류 처리 OB (에러 OB) ═════════════════════ */
+  {ob:'OB80',  en:'Time Error',                  critical:true,
+   desc:'스캔 사이클 시간 초과 또는 OB 실행 시간 초과 시 호출. 없으면 CPU STOP.',
+   events:['16#4501 사이클 시간 초과']},
+  {ob:'OB81',  en:'Power Supply Fault',          critical:true,
+   desc:'전원 공급 장치 오류 또는 배터리 경고 시 호출. 없으면 CPU STOP.',
+   events:['16#3941 배터리 경고','16#3942 배터리 방전','16#7801 전원 이상']},
+  {ob:'OB82',  en:'Diagnostic Interrupt',        critical:true,
+   desc:'I/O 모듈 또는 분산 I/O 슬레이브 진단 경보 발생/해제 시 호출. 없으면 CPU STOP.',
+   events:['16#3841 모듈 오류 발생','16#3842 모듈 정상 복귀']},
+  {ob:'OB83',  en:'Insert/Remove Module',        critical:true,
+   desc:'런타임 중 모듈 삽입/제거 시 호출. 없으면 CPU STOP.',
+   events:['16#3501 모듈 삽입','16#3502 모듈 제거','16#3503 타입 불일치']},
+  {ob:'OB84',  en:'CPU Hardware Fault',          critical:true,
+   desc:'CPU 내부 하드웨어 오류(MPI 인터페이스 등) 발생 시 호출. 없으면 CPU STOP.',
+   events:['CPU 내부 HW 오류']},
+  {ob:'OB85',  en:'Program Cycle Error',         critical:true,
+   desc:'프로그램 블록(DB/FC/FB) 호출 오류 발생 시 호출. 없으면 CPU STOP.',
+   events:['16#8104 블록 없음 오류']},
+  {ob:'OB86',  en:'Rack / Station Failure',      critical:true,
+   desc:'확장 랙, Profibus 슬레이브, Profinet IO 장치 두절/복구 시 호출. 없으면 CPU STOP.',
+   events:['16#6511 DP 두절','16#6512 DP 복구','16#4630 PN 두절','16#4631 PN 복구','16#6411 확장 랙 두절','16#6412 확장 랙 복구']},
+  {ob:'OB87',  en:'Communication Error',         critical:true,
+   desc:'글로벌 데이터 통신 오류 또는 SFB/FC 통신 오류 시 호출. 없으면 CPU STOP.',
+   events:['통신 오류 이벤트']},
+  {ob:'OB121', en:'Programming Error',           critical:true,
+   desc:'프로그램 실행 중 명령 오류, 주소 범위 초과 등 발생 시 호출. 없으면 CPU STOP.',
+   events:['16#8001 읽기 주소 오류','16#8002 쓰기 주소 오류','16#4500 프로그래밍 오류']},
+  {ob:'OB122', en:'I/O Access Error',            critical:true,
+   desc:'직접 I/O 접근 및 프로세스 이미지 갱신 오류 발생 시 호출. 없으면 CPU STOP.',
+   events:['16#2521 PAI 읽기 오류','16#2522 PAO 쓰기 오류','16#2942 직접 읽기 오류','16#2943 직접 쓰기 오류']},
+
+  /* ══ 멀티프로세서 / 기타 ════════════════════════ */
+  {ob:'OB60',  en:'Multiprocessor Interrupt',    critical:false,
+   desc:'S7-400 다중 CPU 구성에서 CPU 간 동기화 인터럽트. 멀티 CPU 시스템 전용. SFC 35(MP_ALM)로 트리거.',
+   events:['SFC 35(MP_ALM) 호출 시','멀티CPU 동기화 이벤트']},
+  {ob:'OB70',  en:'I/O Redundancy Error (S7-400H)', critical:false,
+   desc:'S7-400H 이중화 시스템에서 I/O 이중화 오류 발생 시 호출. H-시스템 전용.',
+   events:['S7-400H I/O 이중화 오류']},
+  {ob:'OB72',  en:'CPU Redundancy Error (S7-400H)', critical:false,
+   desc:'S7-400H 이중화 시스템에서 CPU 이중화 오류 발생 시 호출. H-시스템 전용.',
+   events:['S7-400H CPU 이중화 오류']},
+  {ob:'OB73',  en:'Redundancy resolved (S7-400H)',  critical:false,
+   desc:'S7-400H 이중화 오류 해결(LINK-UP/UPDATE 완료) 시 호출. H-시스템 전용.',
+   events:['S7-400H 이중화 복구','16#43E2 이중화 모드 전환']},
+  {ob:'OB88',  en:'Nesting Stack Error',          critical:true,
+   desc:'중첩 스택(Nesting Stack), MCR 스택, 또는 블록 스택 깊이 초과 시 호출. 없으면 CPU STOP.',
+   events:['16#3571 중첩 깊이 초과','16#3572 MCR 중첩 초과','16#3578 알 수 없는 명령어']},
+  {ob:'OB90',  en:'Background Cycle',            critical:false,
+   desc:'OB1 사이클 여유 시간에 백그라운드로 실행. 우선순위 최저(29). 없어도 CPU 동작. 저우선순위 진단, 비실시간 처리 등에 사용.',
+   events:['OB1 사이클 여유 시간']},
+];
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+const ledState = {RUN:'off', STOP:'off', SF:'off', BF:'off', MAINT:'off', FRCE:'off'};
+let currentDetail = null;
+
+/* ══════════════════════════════════════════
+   LED SUB-TAB NAVIGATION
+══════════════════════════════════════════ */
+function goLedTab(id){
+  ['cpu','comms','io'].forEach(k=>{
+    document.getElementById('lsec_'+k).classList.toggle('on', k===id);
+    document.getElementById('lstab_'+k).classList.toggle('act', k===id);
+  });
+}
+
+/* ══════════════════════════════════════════
+   TAB NAVIGATION
+══════════════════════════════════════════ */
+const PANELS = {search:'pSearch', led:'pLed', ob:'pOb'};
+const TABS   = {search:'tSearch', led:'tLed', ob:'tOb'};
+const TAB_ACT = {search:'act-b', led:'act-y', ob:'act-p'};
+
+function go(id){
+  Object.keys(PANELS).forEach(k=>{
+    document.getElementById(PANELS[k]).classList.toggle('on', k===id);
+    const t = document.getElementById(TABS[k]);
+    Object.values(TAB_ACT).forEach(c=>t.classList.remove(c));
+    if(k===id) t.classList.add(TAB_ACT[k]);
+  });
+}
+
+/* ══════════════════════════════════════════
+   SEARCH
+══════════════════════════════════════════ */
+function doSearch(){
+  const raw = document.getElementById('searchInput').value;
+  document.getElementById('clearBtn').style.display = raw ? '' : 'none';
+  document.getElementById('hintChips').style.display = raw ? 'none' : '';
+  // hide detail, show search results
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('searchView').style.display = '';
+  currentDetail = null;
+  renderSearch(raw.trim());
+}
+
+function clearSearch(){
+  document.getElementById('searchInput').value = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  document.getElementById('hintChips').style.display = '';
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('searchView').style.display = '';
+  renderSearch('');
+}
+
+function setSearch(v){
+  document.getElementById('searchInput').value = v;
+  doSearch();
+}
+
+function renderSearch(q){
+  const wrap = document.getElementById('searchView');
+  if(!q){
+    // show all
+    wrap.innerHTML = '<div class="sec-lbl">전체 코드 목록 · ' + DB.length + '건</div>' + DB.map(d=>itemHTML(d)).join('');
+    return;
+  }
+  const uq = q.toUpperCase().replace('16#','').replace('#','');
+  const res = DB.filter(d=>
+    d.code.includes(uq) ||
+    d.title.toUpperCase().includes(uq) ||
+    d.title_kr.includes(q) ||
+    d.cause.includes(q) ||
+    d.cat.includes(q.toLowerCase())
+  );
+  if(!res.length){
+    wrap.innerHTML = '<div class="no-res"><div class="nr-icon">🔎</div><p>검색 결과가 없습니다</p><p style="font-size:11px;margin-top:4px;color:var(--text3)">다른 코드나 키워드로 시도해 보세요</p></div>';
+    return;
+  }
+  wrap.innerHTML = '<div class="sec-lbl">검색 결과 · ' + res.length + '건</div>' + res.map(d=>itemHTML(d)).join('');
+}
+
+function itemHTML(d){
+  const cat = CAT_MAP[d.cat];
+  const stCls = d.cpu_state==='STOP'?'ri-state-stop':'ri-state-run';
+  const stTxt = d.cpu_state==='STOP'?'⛔ STOP':'✅ RUN';
+  return `<div class="res-item" onclick="showDetail('${d.code}')">
+    <div class="ri-top">
+      <span class="ri-code">${d.hex}</span>
+      <span class="ri-badge ${cat.cls}">${cat.label}</span>
+      <span class="ri-badge ${stCls}">${stTxt}</span>
+    </div>
+    <div class="ri-title">${d.title_kr}</div>
+    <div class="ri-sub">${d.title}</div>
+  </div>`;
+}
+
+function showDetail(code){
+  const d = DB.find(x=>x.code===code);
+  if(!d) return;
+  currentDetail = code;
+  document.getElementById('searchView').style.display = 'none';
+  const dv = document.getElementById('detailView');
+  dv.style.display = '';
+
+  const stCls = d.cpu_state==='STOP'?'state-stop':'state-run';
+  const stTxt = d.cpu_state==='STOP'?'⛔ STOP':'✅ RUN';
+
+  const obSection = d.ob.length
+    ? `<div class="ob-box">
+        <div class="ob-box-title">🧱 필요한 OB (없으면 CPU STOP)</div>
+        <div class="ob-chips">${d.ob.map(o=>`<span class="ob-chip">${o}</span>`).join('')}</div>
+        <div class="ob-desc">${d.ob_desc}</div>
+       </div>`
+    : `<div class="noob-box"><p>🚫 <b>OB로 처리 불가</b> — ${d.ob_desc}</p></div>`;
+
+  const acts = d.actions.map((a,i)=>
+    `<li><span class="act-num">${i+1}</span><span class="act-text">${a}</span></li>`
+  ).join('');
+
+  dv.innerHTML = `
+    <div class="detail-wrap">
+      <button class="back-btn" onclick="backToSearch()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        목록으로
+      </button>
+
+      <div class="detail-hero">
+        <div class="dh-code">${d.hex}</div>
+        <div class="dh-title">${d.title_kr}</div>
+        <div class="dh-en">${d.title}</div>
+        <div class="dh-state">
+          <span class="state-pill ${stCls}">${stTxt}</span>
+          <span class="state-lbl">${d.cpu_state}</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">발생 원인</div>
+        <p style="font-size:13px;color:var(--text2);line-height:1.65">${d.cause}</p>
+      </div>
+
+      ${obSection}
+
+      <div class="card">
+        <div class="card-t g">조치 순서</div>
+        <ul class="action-list">${acts}</ul>
+      </div>
+    </div>`;
+}
+
+function backToSearch(){
+  currentDetail = null;
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('searchView').style.display = '';
+}
+
+/* ══════════════════════════════════════════
+   LED
+══════════════════════════════════════════ */
+function buildLedRows(){
+  const wrap = document.getElementById('ledRows');
+  wrap.innerHTML = LED_DATA.map(l=>{
+    const isG = l.color==='g', isY = l.color==='y';
+    return `
+    <div class="led-row">
+      <div class="led-left">
+        <div class="led-dot off" id="dot_${l.id}"></div>
+        <div>
+          <div class="led-name">${l.name}</div>
+          <div class="led-full">${l.full}</div>
+        </div>
+      </div>
+      <div class="led-btns">
+        <button class="led-btn on" id="btn_${l.id}_off" onclick="setLed('${l.id}','off')">꺼짐</button>
+        <button class="led-btn" id="btn_${l.id}_solid" onclick="setLed('${l.id}','solid')">고정</button>
+        <button class="led-btn" id="btn_${l.id}_blink" onclick="setLed('${l.id}','blink')">깜빡</button>
+      </div>
+    </div>`
+  }).join('');
+}
+
+function setLed(id, state){
+  ledState[id] = state;
+  const l = LED_DATA.find(x=>x.id===id);
+  const dot = document.getElementById('dot_'+id);
+  const colorMap = {g:'solid-g', r:'solid-r', y:'solid-y'};
+  const blinkMap = {g:'blink-g', r:'blink-r', y:'blink-y'};
+  const sc = l?colorMap[l.color]:'solid-r';
+  const bc = l?blinkMap[l.color]:'blink-r';
+  dot.className = 'led-dot ' + (state==='off' ? 'off' : (state==='solid' ? sc : bc));
+  ['off','solid','blink'].forEach(s=>{
+    const btn = document.getElementById(`btn_${id}_${s}`);
+    const isY = l && l.color==='y';
+    btn.className = 'led-btn' + (s===state ? (isY?' on-y':' on') : '');
+  });
+}
+
+
+function diagLed(){
+  const wrap = document.getElementById('ledResultWrap');
+  // Find best match: exact or partial
+  let best = null, bestScore = -1;
+  LED_COMBOS.forEach(c=>{
+    let score = 0, total = 0;
+    Object.keys(c.combo).forEach(k=>{
+      total++;
+      if(ledState[k]===c.combo[k]) score++;
+    });
+    if(score===total && score > bestScore){ best=c; bestScore=score; }
+  });
+  if(!best){
+    // partial match
+    LED_COMBOS.forEach(c=>{
+      let score = 0, keys = Object.keys(c.combo);
+      keys.forEach(k=>{ if(ledState[k]===c.combo[k]) score++; });
+      if(score > bestScore){ best=c; bestScore=score; }
+    });
+  }
+  if(!best || bestScore<2){
+    wrap.innerHTML = `<div class="card" style="margin-bottom:12px">
+      <div class="card-t r">진단 결과</div>
+      <p style="font-size:13px;color:var(--text3);line-height:1.6">
+        일치하는 조합이 없습니다.<br>
+        진단 버퍼(Diagnostic Buffer)에서 Event ID를 직접 확인하세요.
+      </p>
+    </div>`;
+    return;
+  }
+  const acts = best.actions.map(a=>`<div class="lr-act-item">${a}</div>`).join('');
+  wrap.innerHTML = `<div class="card" style="margin-bottom:12px">
+    <div class="card-t y">진단 결과 · ${best.label}</div>
+    <div class="led-result">
+      <div class="lr-title">${best.diag}</div>
+      <div class="lr-detail">${best.detail}</div>
+      <div class="lr-actions">
+        <div class="lr-act-title">권장 조치</div>
+        ${acts}
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildComboRef(){
+  const wrap = document.getElementById('combRef');
+  wrap.innerHTML = LED_COMBOS.map(c=>{
+    const dotHtml = Object.keys(c.combo).map(led=>{
+      const st = c.combo[led];
+      const lDef = LED_DATA.find(x=>x.id===led);
+      const colorMap={g:'solid-g',r:'solid-r',y:'solid-y'};
+      const blinkMap={g:'blink-g',r:'blink-r',y:'blink-y'};
+      const sc = lDef?colorMap[lDef.color]:'solid-r';
+      const bc = lDef?blinkMap[lDef.color]:'blink-r';
+      const cls = st==='off'?'off':(st==='solid'?sc:bc);
+      return `<div class="ci-dot-wrap"><div class="led-dot ${cls}" style="width:12px;height:12px"></div><span class="ci-label">${led}</span></div>`;
+    }).join('');
+    return `<div class="combo-item">
+      <div class="ci-dots">${dotHtml}<span class="ci-sep">→</span><span style="font-size:11px;color:var(--yellow);font-weight:600">${c.label}</span></div>
+      <div class="ci-name">${c.diag}</div>
+      <div class="ci-detail">${c.detail}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildCommsLedTable(){
+  const wrap = document.getElementById('commsLedTable');
+  wrap.innerHTML = Object.values(COMMS_LED_DATA).map(mod=>`
+    <div class="led-module-title">${mod.title}</div>
+    <table class="led-status-table">
+      <thead><tr><th>LED</th><th>상태</th><th>의미</th></tr></thead>
+      <tbody>
+        ${mod.leds.map(l=>l.states.map((s,i)=>`
+          <tr>
+            ${i===0?`<td rowspan="${l.states.length}" style="vertical-align:middle"><span class="lst-name">${l.name}</span></td>`:''}
+            <td>${stateChip(s.state, l.color)}</td>
+            <td style="font-size:12px;color:var(--text2)">${s.meaning}</td>
+          </tr>`).join('')).join('')}
+      </tbody>
+    </table>`
+  ).join('');
+}
+
+function buildIoLedTable(){
+  const wrap = document.getElementById('ioLedTable');
+  wrap.innerHTML = Object.values(IO_LED_DATA).map(mod=>`
+    <div class="led-module-title">${mod.title}</div>
+    <table class="led-status-table">
+      <thead><tr><th>LED</th><th>상태</th><th>의미</th></tr></thead>
+      <tbody>
+        ${mod.leds.map(l=>l.states.map((s,i)=>`
+          <tr>
+            ${i===0?`<td rowspan="${l.states.length}" style="vertical-align:middle"><span class="lst-name">${l.name}</span></td>`:''}
+            <td>${stateChip(s.state, l.color)}</td>
+            <td style="font-size:12px;color:var(--text2)">${s.meaning}</td>
+          </tr>`).join('')).join('')}
+      </tbody>
+    </table>
+    <div class="note" style="margin-bottom:12px">💡 ${mod.notes}</div>`
+  ).join('');
+}
+
+function stateChip(state, color){
+  if(state.includes('소등')||state.includes('없음')) return `<span class="lst-state lst-off"><span class="lst-dot lst-dot-off"></span>${state}</span>`;
+  if(color==='g'||state.includes('녹색')) return `<span class="lst-state lst-gr"><span class="lst-dot lst-dot-g"></span>${state}</span>`;
+  if(color==='r'||state.includes('적색')) return `<span class="lst-state lst-re"><span class="lst-dot lst-dot-r"></span>${state}</span>`;
+  if(color==='y'||state.includes('황색')||state.includes('노란')) return `<span class="lst-state lst-ye"><span class="lst-dot lst-dot-y"></span>${state}</span>`;
+  return `<span class="lst-state lst-off">${state}</span>`;
+}
+
+
+/* ══════════════════════════════════════════
+   OB CARDS
+══════════════════════════════════════════ */
+function buildObCards(){
+  const wrap = document.getElementById('obCards');
+  wrap.innerHTML = OB_LIST.map(o=>{
+    const evs = o.events.map(e=>`<span class="ob-ev">${e}</span>`).join('');
+    return `<div class="ob-card ${o.critical?'critical':''}">
+      <div class="ob-card-top">
+        <span class="ob-tag ${o.critical?'':'normal'}">${o.ob}</span>
+        <div style="text-align:right">
+          <div class="ob-en">${o.en}</div>
+          ${o.critical?'<div class="ob-warn">⚠ 권장 추가</div>':''}
+        </div>
+      </div>
+      <div class="ob-desc">${o.desc}</div>
+      <div class="ob-events">${evs}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   PWA
+══════════════════════════════════════════ */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('installBar').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click',()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('installBar').classList.remove('show')});
+});
+document.getElementById('installClose').addEventListener('click',()=>document.getElementById('installBar').classList.remove('show'));
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+renderSearch('');
+buildLedRows();
+buildComboRef();
+buildCommsLedTable();
+buildIoLedTable();
+buildObCards();
+</script>
+</body>
+</html>
